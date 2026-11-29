@@ -269,6 +269,17 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){$('#prof').hidden=true;$('#m
 let fix=false;M.forEach(m=>{if(m.u){m.u=0;fix=true}});if(fix)save();
 /* 답장을 받기 전에 나갔다면, 다시 들어왔을 때 답장해 주세요 */
 if(M.length&&!M[M.length-1].j)queueReply();
+/* 9:16 창 크기: 키보드가 올라오면 카톡처럼 폭은 그대로, 대화 영역만 줄고 입력창이 키보드 위로 */
+(function(){const app=document.querySelector('.app');let maxH=0,lastW=0;
+  function fit(){const vv=window.visualViewport,W0=innerWidth,top=parseFloat(getComputedStyle(app).top)||10;
+    if(W0!==lastW){lastW=W0;maxH=0}maxH=Math.max(maxH,innerHeight);
+    const full=Math.min(maxH-top-10,(W0-16)*16/9),w=Math.round(full*9/16);
+    const vis=(vv?vv.height+vv.offsetTop:innerHeight)-top-6,h=Math.round(Math.max(200,Math.min(full,vis)));
+    const ch=$('#chat'),atBottom=ch.scrollHeight-ch.scrollTop-ch.clientHeight<40;
+    app.style.width=w+'px';app.style.height=h+'px';if(atBottom||h<full-40)ch.scrollTop=ch.scrollHeight}
+  addEventListener('resize',fit);if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit)}
+  addEventListener('orientationchange',()=>{maxH=0;setTimeout(fit,300)});
+  ta.addEventListener('focus',()=>setTimeout(fit,350));ta.addEventListener('blur',()=>setTimeout(fit,350));fit();})();
 render();grow();
 })();
 </script>
