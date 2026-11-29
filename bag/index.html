@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.googletagmanager.com https://js.tosspayments.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://api.github.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://api.open-meteo.com https://api.met.no https://wttr.in https://api.mymemory.translated.net https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.doubleclick.net https://www.google.com https://*.tosspayments.com https://0.peerjs.com wss://0.peerjs.com wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; frame-src 'self' https://www.bskorea.or.kr https://*.tosspayments.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.tosspayments.com">
+<meta name="referrer" content="strict-origin-when-cross-origin"><script async src="https://www.googletagmanager.com/gtag/js?id=G-0WTWY3TPES"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-0WTWY3TPES");</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>마음의 짐가방 | 치영의 교회 생활 즐기기 · 내 마음의 짐 나누기</title>
+<meta name="description" content="각자 받은 가방에 오늘 들고 나온 마음의 짐을 무게와 함께 넣고, WHAT'S IN MY BAG처럼 하나씩 꺼내며 나누는 셀 나눔 게임.">
+<link rel="canonical" href="https://zidane7-creator.github.io/nanum-boardgame/bag/">
+<meta property="og:title" content="마음의 짐가방 — 치영의 교회 생활 즐기기">
+<meta property="og:description" content="WHAT'S IN MY BAG? 오늘 내가 메고 온 마음의 짐을 하나씩 꺼내며 나눠요">
+<meta property="og:image" content="https://zidane7-creator.github.io/nanum-boardgame/assets/og.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎒</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<script src="../assets/jua.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+<style>
+:root{--ink:#3b2a20;--cream:#fffaf0;--line:#e3d6c2;--accent:#e8503a;--gold:#f5b82e;--green:#3f9a55;--blue:#2f6fb0;--muted:#7a6a5c;--soft:#f6efe2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;color:var(--ink);background:#f7f1e6;font:16px/1.55 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+h1,h2,h3,.j,.top{font-family:"Jua","Apple SD Gothic Neo",sans-serif;font-weight:normal}
+button{font:inherit;color:var(--ink);border:2px solid var(--ink);background:var(--cream);border-radius:14px;padding:8px 14px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}button:disabled{opacity:.45;cursor:default;transform:none}
+button.pri{background:var(--accent);color:#fff}button.ok{background:var(--green);color:#fff}button.go{background:var(--blue);color:#fff}
+button.sm{padding:3px 10px;font-size:14px;border-radius:10px;box-shadow:0 2px 0 var(--ink)}button.big{font-size:21px;padding:12px 24px;font-family:Jua,sans-serif}
+input{font:inherit;color:var(--ink);border:2px solid #cdbda6;border-radius:12px;padding:8px 11px;background:#fff;min-width:0;max-width:100%}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;background:rgba(255,255,255,.95);border-bottom:4px solid var(--gold)}
+.top a{color:var(--ink);text-decoration:none;border:2px solid var(--ink);border-radius:14px;padding:3px 10px;background:var(--cream)}.top .ttl{flex:1;font-size:19px}
+main{max-width:860px;margin:0 auto;padding:14px 12px 96px}
+.card{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+.card h2{margin:0 0 8px;font-size:23px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}.hint{font-size:14px;color:var(--muted)}.center{text-align:center}
+.hero{text-align:center;padding:10px 0 4px}.hero h1{margin:4px 0 0;font-size:34px}.hero .en{font-family:Jua,sans-serif;letter-spacing:.12em;color:#a0522d}
+.qr{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}.qr svg{width:170px;height:170px;background:#fff;border-radius:12px}
+.code{font-family:Jua,sans-serif;font-size:44px;letter-spacing:.18em}
+/* 사람들 */
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.pp{border:2px solid var(--ink);border-radius:16px;padding:8px 6px 6px;background:#fffdf7;text-align:center;position:relative}
+.pp .nm{font-family:Jua,sans-serif;font-size:18px}.pp .st{font-size:12.5px;color:var(--muted)}.pp.mine{outline:4px solid var(--gold)}
+.pp.ready{background:#eef9ee}.pp.now{background:#fff1cc;border-color:#d8901c}.pp.done{opacity:.7}
+.pp .mini{width:54px;height:58px;display:block;margin:0 auto}
+/* 가방 */
+.bagwrap{position:relative;display:flex;justify-content:center;align-items:flex-end;height:250px}
+.bagwrap svg{height:100%;width:auto;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.3,1.6,.5,1);overflow:visible}
+.kg{position:absolute;right:calc(50% - 150px);top:8px;background:#3b2a20;color:#fff;font-family:Jua,sans-serif;border-radius:999px;padding:4px 14px;font-size:20px;transform:rotate(6deg)}
+.kg small{font-size:13px;opacity:.8}
+/* 짐 싸기 */
+.add{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+.wt{display:flex;align-items:center;gap:4px}.wt b{font-family:Jua,sans-serif;font-size:22px;min-width:58px;text-align:center}
+.wt button{width:38px;height:38px;padding:0;font-size:22px;line-height:1}
+.items{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.it{display:flex;align-items:center;gap:10px;border:2px solid #d9c9b0;border-radius:14px;padding:8px 10px;background:#fffdf7}
+.it .pk{flex:none;width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:Jua,sans-serif;font-size:15px;color:#fff;border:2px solid var(--ink);position:relative}
+.it .tx{flex:1;word-break:keep-all;overflow-wrap:anywhere}
+.it .del{border:0;box-shadow:none;background:none;font-size:18px;padding:4px}
+.chipz{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chipz button{font-size:13.5px;padding:4px 10px;border-color:#cdbda6;box-shadow:0 2px 0 #cdbda6;background:#fff}
+/* 나눔 (WHAT'S IN MY BAG) */
+.stage{background:linear-gradient(#fff8ea,#f3e3c7);border:3px solid var(--ink);border-radius:24px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden}
+.stage h2{margin:0;text-align:center;font-size:26px}.stage .wib{text-align:center;font-family:Jua,sans-serif;color:#a0522d;letter-spacing:.14em;font-size:15px}
+.table{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-height:30px;margin-top:10px;padding-top:12px;border-top:6px solid #c59a6a}
+.out{width:min(240px,44%);border:3px solid var(--ink);border-radius:16px;padding:10px 12px 10px;background:#fff;position:relative;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.out .w{position:absolute;top:-12px;right:-8px;background:#3b2a20;color:#fff;font-family:Jua,sans-serif;border-radius:999px;padding:2px 10px;font-size:15px}
+.out .t{font-family:Jua,sans-serif;font-size:20px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.out .n{font-size:12px;color:var(--muted)}
+.out.new{animation:pop .9s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:translateY(-140px) scale(.3) rotate(-14deg);opacity:0}60%{opacity:1}100%{transform:none}}
+.mine-list{display:flex;flex-direction:column;gap:8px}
+.mine-list button{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border-color:#cdbda6;box-shadow:0 3px 0 #cdbda6}
+.mine-list button .w{flex:none;background:#3b2a20;color:#fff;border-radius:999px;padding:1px 9px;font-family:Jua,sans-serif;font-size:14px}
+.mine-list button.gone{opacity:.45;text-decoration:line-through}
+.reacts{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}.reacts button{font-size:22px;padding:6px 14px}
+.fly{position:absolute;bottom:40px;font-size:38px;pointer-events:none;animation:fly 2.4s ease-out forwards;z-index:5}
+@keyframes fly{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-260px) scale(1.2);opacity:0}}
+.verse{background:#fff8e1;border:2px dashed #d8a640;border-radius:16px;padding:12px 14px;text-align:center;word-break:keep-all;line-height:1.7}
+.verse b{display:block;color:#a0522d;font-size:14px;font-weight:400}
+.total{font-family:Jua,sans-serif;font-size:56px;text-align:center;line-height:1.1;color:#a0522d}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#3b2a20;color:#fff;padding:9px 16px;border-radius:14px;z-index:300;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}.toast.show{opacity:1}
+@media (max-width:560px){.add{grid-template-columns:1fr}.add .wt{justify-content:center}.bagwrap{height:200px}.kg{right:8px}.out{width:100%}}
+</style>
+</head><body>
+<div class="top"><a href="../">← 목장</a><span class="ttl">🎒 마음의 짐가방</span></div>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){"use strict";
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rnd=n=>Math.floor(Math.random()*n),clip=(s,n)=>String(s||'').replace(/\s+/g,' ').trim().slice(0,n);
+let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms||2600)}
+const app=$('#app');
+/* 사람마다 다른 가방 색 */
+const COLORS=['#e8503a','#2f6fb0','#3f9a55','#f5b82e','#7a4fb0','#e07a9a','#1f9aa0','#a0522d','#5b6b7a','#d8701c','#6a8f2a','#b03060','#3a6bd8','#8a5a2a','#2a8f6a','#c05a8a'];
+/* 배낭 그림: kg가 늘수록 불룩해져요 */
+function bagSVG(color,kg,small){const s=Math.min(1,(kg||0)/30),bul=8+s*16;
+  return `<svg viewBox="0 0 160 190" ${small?'class="mini"':''} aria-hidden="true"><g stroke="#3b2a20" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M52 52c0-26 56-26 56 0" fill="none" stroke-width="9"/><path d="M52 52c0-26 56-26 56 0" fill="none" stroke="${color}" stroke-width="3"/>
+  <path d="M30 70c0-20 16-28 50-28s50 8 50 28v${78+bul*.3}c0 14-10 22-22 22H52c-12 0-22-8-22-22z" fill="${color}" transform="translate(80 120) scale(${1+s*.12} 1) translate(-80 -120)"/>
+  <path d="M34 82c30 ${-bul*.4} 62 ${-bul*.4} 92 0" fill="none" stroke-width="4" opacity=".55"/>
+  <rect x="48" y="104" width="64" height="${46+s*8}" rx="12" fill="#fff" fill-opacity=".28"/>
+  <path d="M48 118h64" stroke-width="4" opacity=".7"/><rect x="74" y="111" width="12" height="15" rx="3" fill="#f5d36a"/>
+  <path d="M30 96h-6c-6 0-9 5-9 11v34c0 6 4 10 10 10h5M130 96h6c6 0 9 5 9 11v34c0 6-4 10-10 10h-5" fill="${color}"/>
+  </g></svg>`}
+/* 나눔 끝 말씀 */
+const VERSES=[['수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라','마태복음 11장 28절'],['네 짐을 여호와께 맡겨 버리라 너를 붙드시고 의인의 요동함을 영영히 허락지 아니하시리로다','시편 55편 22절'],['너희가 짐을 서로 지라 그리하여 그리스도의 법을 성취하라','갈라디아서 6장 2절'],['너희 염려를 다 주께 맡겨 버리라 이는 저가 너희를 권고하심이니라','베드로전서 5장 7절']];
+const IDEAS=['진로 고민','가족 걱정','건강','관계의 어려움','시험·과제','회사 일','돈 걱정','외로움','신앙의 메마름','미안한 마음'];
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
+const params=new URLSearchParams(location.search);
+let ROOM=(params.get('room')||params.get('host')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+const HOSTING=!!params.get('host');
+const base=()=>'chiyoung-bag/v1/'+ROOM;
+function mqttOpen(url,ms){return new Promise(res=>{if(typeof mqtt=='undefined')return res(null);let done=false;
+  const cl=mqtt.connect(url,{connectTimeout:ms,reconnectPeriod:3000,clientId:'bg'+Math.random().toString(36).slice(2,12)});
+  cl.on('connect',()=>{if(!done){done=true;res(cl)}});setTimeout(()=>{if(!done){done=true;try{cl.end(true)}catch(e){}res(null)}},ms)})}
+const sumKg=list=>list.reduce((n,x)=>n+(+x.kg||0),0);
+
+/* =================== 방장 기기: 모든 진행을 맡아요 (방장도 가방을 메고 함께해요) =================== */
+let G=null,isHost=false,MY=null;
+const HK=()=>'bag-host-'+ROOM;
+const saveG=()=>{try{localStorage.setItem(HK(),JSON.stringify(G))}catch(e){}};
+const P=id=>G.players.find(p=>p.id===id);
+function newGame(hostName){ROOM=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rnd(32)]).join('');
+  MY='host-'+Math.random().toString(36).slice(2,8);
+  G={room:ROOM,phase:'lobby',players:[{id:MY,name:hostName,host:true,color:COLORS[0],items:[],ready:false}],order:[],cur:0,rx:[],vi:rnd(VERSES.length)};
+  history.replaceState(null,'','?host='+ROOM);isHost=true;saveG();hostNet();render()}
+function viewFor(pid){const me=P(pid),ph=G.phase;
+  const v={ph,room:G.room,vi:G.vi,me:me?{id:me.id,name:me.name,host:!!me.host,color:me.color,items:me.items,ready:me.ready}:null,
+    players:G.players.map(p=>({id:p.id,name:p.name,color:p.color,ready:p.ready,n:p.items.length,host:!!p.host,
+      /* 무게는 나눌 차례가 되어 꺼낸 짐만 보여요 */
+      outKg:sumKg(p.items.filter(i=>i.out)),kg:(ph==='end'||p.id===pid)?sumKg(p.items):null})),order:G.order,cur:G.cur,rx:G.rx.slice(-12)};
+  if(ph==='share'||ph==='end'){const s=P(G.order[G.cur]);if(s)v.sp={id:s.id,name:s.name,color:s.color,n:s.items.length,leftKg:sumKg(s.items.filter(i=>!i.out)),
+    outs:s.items.filter(i=>i.out).sort((a,b)=>a.at-b.at).map(i=>({id:i.id,t:i.t,kg:i.kg}))};
+    if(ph==='end')v.totalKg=G.players.reduce((n,p)=>n+sumKg(p.items.filter(i=>i.out)),0),v.totalAll=G.players.reduce((n,p)=>n+sumKg(p.items),0)}
+  return v}
+const CONNS={};
+function send(id,m){const c=CONNS[id];if(c)try{c.cl.publish(base()+'/c/'+id,JSON.stringify(m),{qos:1})}catch(e){}}
+function broadcast(){G.players.forEach(p=>{if(!p.host)send(p.id,{t:'state',v:viewFor(p.id)})});saveG();render()}
+function hostNet(){BROKERS.forEach(async url=>{const cl=await mqttOpen(url,8000);if(!cl)return;const b=base();
+  cl.subscribe(b+'/h',{qos:1});cl.on('connect',()=>cl.subscribe(b+'/h',{qos:1}));
+  cl.on('message',(tp,buf)=>{let d;try{d=JSON.parse(buf.toString())}catch(_){return}if(!d||!d.from||!d.m)return;
+    const from=String(d.from).replace(/[^a-z0-9-]/gi,'').slice(0,24);CONNS[from]={cl};hostHandle(from,d.m)});
+  const s=$('#netSt');if(s)s.textContent='📡 초대 받는 중'})}
+function hostHandle(from,m){
+  if(m.t==='ping')return;
+  if(m.t==='join'){const name=clip(m.name,10);let p=P(from);
+    if(!p){if(G.phase==='end')return send(from,{t:'err',msg:'나눔이 이미 끝났어요'});if(!name)return send(from,{t:'err',msg:'이름을 적어 주세요'});
+      if(G.players.some(x=>x.name===name))return send(from,{t:'err',msg:'같은 이름이 있어요. 다르게 적어 주세요'});if(G.players.length>=16)return send(from,{t:'err',msg:'방이 꽉 찼어요 (16명)'});
+      p={id:from,name,color:COLORS[G.players.length%COLORS.length],items:[],ready:false};G.players.push(p)}
+    send(from,{t:'state',v:viewFor(from)});broadcast();return}
+  const p=P(from);if(!p)return;act(p,m)}
+/* 누구든(방장 포함) 하는 일 */
+function act(p,m){
+  if(m.t==='add'&&(G.phase==='lobby'||G.phase==='pack')){const t=clip(m.text,60),kg=Math.max(1,Math.min(20,Math.round(+m.kg||1)));if(!t||p.items.length>=12)return;
+    p.items.push({id:'i'+Math.random().toString(36).slice(2,8),t,kg,out:false});p.ready=false}
+  else if(m.t==='del'&&(G.phase==='lobby'||G.phase==='pack')){p.items=p.items.filter(i=>i.id!==m.id);p.ready=false}
+  else if(m.t==='kg'&&(G.phase==='lobby'||G.phase==='pack')){const i=p.items.find(i=>i.id===m.id);if(i)i.kg=Math.max(1,Math.min(20,Math.round(+m.kg||1)))}
+  else if(m.t==='ready'&&G.phase==='pack'){p.ready=!!m.v&&p.items.length>0}
+  else if(m.t==='take'&&G.phase==='share'&&G.order[G.cur]===p.id){const i=p.items.find(i=>i.id===m.id);if(i&&!i.out){i.out=true;i.at=Date.now()}}
+  else if(m.t==='done'&&G.phase==='share'&&(G.order[G.cur]===p.id||p.host)){nextTurn()}
+  else if(m.t==='react'&&G.phase==='share'){const e=['🙏','❤️','🤝','🫂','💪'].includes(m.e)?m.e:'🙏';G.rx.push({id:Math.random().toString(36).slice(2,8),e,by:p.name});if(G.rx.length>40)G.rx=G.rx.slice(-20)}
+  else return;
+  broadcast()}
+function nextTurn(){if(G.cur<G.order.length-1){G.cur++;G.rx=[]}else{G.phase='end'}}
+/* 방장만 하는 일 */
+function hostDo(a){
+  if(a==='pack'){G.phase='pack'}
+  else if(a==='share'){const who=G.players.filter(p=>p.items.length);if(!who.length)return toast('가방에 짐을 넣은 사람이 아직 없어요');
+    if(who.length<G.players.length&&!confirm(`아직 짐을 넣지 않은 사람이 ${G.players.length-who.length}명 있어요. 그래도 나눔을 시작할까요?`))return;
+    const o=who.map(p=>p.id);for(let i=o.length-1;i>0;i--){const j=rnd(i+1);[o[i],o[j]]=[o[j],o[i]]}G.order=o;G.cur=0;G.rx=[];G.phase='share'}
+  else if(a==='skip'){nextTurn()}
+  else if(a==='end'){if(!confirm('나눔을 마칠까요?'))return;G.phase='end'}
+  else if(a==='again'){if(!confirm('모두의 가방을 비우고 처음부터 다시 할까요?'))return;G.players.forEach(p=>{p.items=[];p.ready=false});G.phase='pack';G.order=[];G.cur=0;G.rx=[];G.vi=rnd(VERSES.length)}
+  broadcast()}
+
+/* =================== 참가자 기기 =================== */
+let LV=null;
+const CL={joined:false,name:'',id:null,cl:null,send(m){if(this.cl)this.cl.publish(base()+'/h',JSON.stringify({from:this.id,m}),{qos:1})}};
+async function joinRoom(name){CL.name=name;try{CL.id=sessionStorage.getItem('bg-id-'+ROOM)}catch(_){}if(!CL.id){CL.id='p'+Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('bg-id-'+ROOM,CL.id)}catch(_){}}try{sessionStorage.setItem('bg-name-'+ROOM,name)}catch(_){}
+  const st=$('#jSt');if(st)st.textContent='방에 연결하는 중…';
+  for(const url of BROKERS){const cl=await mqttOpen(url,7000);if(!cl)continue;let heard=false;
+    cl.subscribe(base()+'/c/'+CL.id,{qos:1});cl.on('connect',()=>{cl.subscribe(base()+'/c/'+CL.id,{qos:1});if(CL.joined)CL.send({t:'join',name:CL.name})});
+    cl.on('message',(tp,buf)=>{let m;try{m=JSON.parse(buf.toString())}catch(_){return}heard=true;
+      if(m.t==='state'){const ch=!LV||LV.ph!==m.v.ph;LV=m.v;CL.joined=true;render();if(ch&&navigator.vibrate)try{navigator.vibrate(80)}catch(_){}}
+      else if(m.t==='err'){toast(m.msg,3500);const s=$('#jSt');if(s)s.textContent=m.msg}});
+    CL.cl=cl;CL.send({t:'join',name});for(let i=0;i<25&&!heard;i++){await new Promise(r=>setTimeout(r,300));if(i===10)CL.send({t:'join',name})}
+    if(heard){setInterval(()=>CL.send({t:'ping'}),15000);return}try{cl.end(true)}catch(_){}CL.cl=null}
+  const s=$('#jSt');if(s)s.textContent='방에 연결하지 못했어요. 방 코드와 방장 화면이 켜져 있는지 확인해 주세요'}
+/* 내 행동 보내기: 방장은 바로, 참가자는 방장에게 */
+function doAct(m){if(isHost)act(P(MY),m);else CL.send(m)}
+
+/* =================== 화면 =================== */
+let WKG=3,shownOuts=new Set(),shownRx=new Set(),firstPaint=true;
+function cur(){return isHost?viewFor(MY):LV}
+function pplHTML(v,mode){return`<div class="ppl">${v.players.map(p=>{const me=v.me&&p.id===v.me.id;let cls='pp'+(me?' mine':'');let st='';
+  if(mode==='pack'){if(p.ready)cls+=' ready';st=p.ready?'✅ 다 쌌어요':(p.n?`짐 ${p.n}개 싸는 중`:'가방이 비어 있어요')}
+  else if(mode==='share'){const i=v.order.indexOf(p.id);if(i===v.cur)cls+=' now',st='🎤 지금 나누는 중';else if(i>=0&&i<v.cur)cls+=' done',st=`나눔 마침 · ${p.outKg}kg`;else st=i>=0?`${i-v.cur}번째 뒤`:'짐 없음'}
+  else st=p.host?'방장':'함께해요';
+  return`<div class="${cls}">${bagSVG(p.color,mode==='share'&&v.order.indexOf(p.id)===v.cur?0:(p.kg==null?p.n*3:p.kg),true)}<div class="nm">${esc(p.name)}${me?' (나)':''}</div><div class="st">${st}</div></div>`}).join('')}</div>`}
+function render(){const v=cur();
+  if(!v){/* 첫 화면 */
+    let saved='';try{saved=localStorage.getItem('bag-name')||''}catch(_){}
+    app.innerHTML=`<div class="hero"><div style="font-size:64px">🎒</div><div class="en">WHAT'S IN MY BAG?</div><h1>마음의 짐가방</h1>
+      <p class="hint" style="max-width:520px;margin:6px auto 0;word-break:keep-all">오늘 이 자리에 메고 나온 내 마음의 짐은 무엇인가요?<br>각자 받은 가방에 마음의 짐과 무게를 넣고, 차례대로 하나씩 꺼내며 나눠요.</p></div>
+      <div class="card"><h2>🏠 방 만들기</h2><div class="row"><input id="hn" maxlength="10" placeholder="내 이름" value="${esc(saved)}" style="flex:1"><button class="pri" id="mk">방 만들기</button></div>
+        <p class="hint" style="margin:8px 0 0">방을 만든 사람(방장)도 가방을 메고 함께해요. 나눔 시간에는 방장 화면을 TV나 노트북에 띄워 두면 좋아요.</p></div>
+      ${ROOM&&!HOSTING?'':`<div class="card"><h2>🚪 방에 들어가기</h2><div class="row"><input id="rc" maxlength="6" placeholder="방 코드 4자리" style="width:130px;text-transform:uppercase"><input id="jn" maxlength="10" placeholder="내 이름" value="${esc(saved)}" style="flex:1"><button class="go" id="jb">들어가기</button></div></div>`}
+      <div class="card"><h2>📖 이렇게 해요</h2><ol style="margin:0;padding-left:20px;line-height:1.9">
+        <li>방장이 방을 만들고 QR이나 방 코드로 사람들을 초대해요</li><li>각자 이름을 적고 들어오면 자기 가방이 생겨요</li>
+        <li>내 마음의 짐을 적고 무게(1kg 단위)를 정해서 가방에 넣어요</li><li>나눔 시간! 차례가 되면 가방에서 짐을 하나씩 꺼내며 이야기해요</li>
+        <li>듣는 사람들은 🙏 ❤️ 🤝 로 마음을 보내 주세요</li></ol></div>`;
+    if(ROOM&&!HOSTING){app.insertAdjacentHTML('afterbegin',`<div class="card center"><h2>🎒 방 <span class="code" style="font-size:30px">${esc(ROOM)}</span> 에 초대받았어요</h2><div class="row" style="justify-content:center"><input id="jn2" maxlength="10" placeholder="내 이름" value="${esc(saved)}" style="max-width:220px"><button class="go big" id="jb2">들어가기</button></div><p class="hint" id="jSt"></p></div>`);
+      const go=()=>{const n=clip($('#jn2').value,10);if(!n)return toast('이름을 적어 주세요');try{localStorage.setItem('bag-name',n)}catch(_){}joinRoom(n)};$('#jb2').onclick=go;$('#jn2').onkeydown=e=>{if(e.key==='Enter')go()}}
+    $('#mk').onclick=()=>{const n=clip($('#hn').value,10);if(!n)return toast('이름을 적어 주세요');try{localStorage.setItem('bag-name',n)}catch(_){}newGame(n)};
+    if($('#jb'))$('#jb').onclick=()=>{const c=$('#rc').value.toUpperCase().replace(/[^A-Z0-9]/g,''),n=clip($('#jn').value,10);if(c.length<4)return toast('방 코드를 적어 주세요');if(!n)return toast('이름을 적어 주세요');
+      try{localStorage.setItem('bag-name',n)}catch(_){}ROOM=c;history.replaceState(null,'','?room='+c);render();joinRoom(n)};
+    return}
+  const ph=v.ph;let h='';
+  /* 초대 (대기실·짐 싸기 동안 방장 화면에) */
+  if(isHost&&(ph==='lobby'||ph==='pack')){const url=location.origin+location.pathname+'?room='+v.room;let qr='';try{const q=qrcode(0,'M');q.addData(url);q.make();qr=q.createSvgTag(5,2)}catch(_){}
+    h+=`<div class="card"><div class="qr">${qr}<div class="center"><div class="hint">휴대폰 카메라로 QR을 찍거나<br>방 코드를 입력해 들어와요</div><div class="code">${esc(v.room)}</div><button class="sm" id="cp">🔗 초대 링크 복사</button> <span class="hint" id="netSt">연결하는 중…</span></div></div></div>`}
+  if(ph==='lobby'){h+=`<div class="card"><h2>🧑‍🤝‍🧑 함께하는 사람 ${v.players.length}명</h2>${pplHTML(v,'lobby')}
+      ${isHost?`<div class="row" style="justify-content:center;margin-top:14px"><button class="pri big" id="goPack">🎒 가방 나눠 주고 짐 싸기 시작</button></div>`:`<p class="hint center" style="margin:12px 0 0">방장이 시작하면 내 가방이 생겨요. 조금만 기다려 주세요 🙂</p>`}</div>`}
+  else if(ph==='pack'){const me=v.me,kg=sumKg(me.items);
+    h+=`<div class="card"><h2>🎒 ${esc(me.name)}의 가방</h2><p class="hint" style="margin:0 0 6px">오늘 이 자리에 메고 나온 <b>지금 나의 마음의 짐</b>을 넣어 주세요. 다른 사람들은 내가 꺼내기 전까지 내용을 볼 수 없어요.</p>
+      <div class="bagwrap">${bagSVG(me.color,kg)}<div class="kg">${kg}<small>kg</small></div></div>
+      ${me.ready?'':`<div class="add"><input id="itx" maxlength="60" placeholder="마음의 짐 (예: 취업 준비가 막막해요)"><div class="wt"><button id="wm" aria-label="1kg 빼기">−</button><b id="wv">${WKG}kg</b><button id="wp" aria-label="1kg 더하기">＋</button></div><button class="go" id="addB">가방에 넣기</button></div>
+      <div class="chipz">${IDEAS.map(t=>`<button data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}
+      <div class="items">${me.items.map(i=>`<div class="it"><div class="pk" style="background:${me.color}">${i.kg}kg</div><div class="tx">${esc(i.t)}</div>${me.ready?'':`<div class="wt"><button class="sm" data-km="${i.id}">−</button><button class="sm" data-kp="${i.id}">＋</button></div><button class="del" data-del="${i.id}" title="빼기">✕</button>`}</div>`).join('')||'<p class="hint center">아직 가방이 비어 있어요</p>'}</div>
+      <div class="row" style="justify-content:center;margin-top:14px">${me.ready?`<button id="unready">✏️ 다시 고치기</button>`:`<button class="ok big" id="ready" ${me.items.length?'':'disabled'}>✅ 다 쌌어요</button>`}</div></div>
+      <div class="card"><h2>👥 다른 사람들 (${v.players.filter(p=>p.ready).length}/${v.players.length}명 다 쌌어요)</h2>${pplHTML(v,'pack')}
+      ${isHost?`<div class="row" style="justify-content:center;margin-top:14px"><button class="pri big" id="goShare">🎤 나눔 시작 (WHAT'S IN MY BAG)</button></div><p class="hint center">나누는 순서는 무작위로 정해져요</p>`:''}</div>`}
+  else if(ph==='share'){const sp=v.sp,mine=v.me&&sp&&sp.id===v.me.id;
+    h+=`<div class="stage" id="stage"><div class="wib">WHAT'S IN MY BAG?</div><h2>🎤 ${esc(sp.name)}의 가방</h2><p class="hint center" style="margin:2px 0 0">${v.cur+1} / ${v.order.length}번째 나눔</p>
+      <div class="bagwrap">${bagSVG(sp.color,sp.leftKg)}<div class="kg">${sp.leftKg}<small>kg 남음</small></div></div>
+      <div class="table">${sp.outs.map((o,k)=>`<div class="out" data-o="${o.id}"><span class="w">${o.kg}kg</span><div class="n">꺼낸 짐 ${k+1}</div><div class="t">${esc(o.t)}</div></div>`).join('')||`<p class="hint">${mine?'아래에서 꺼낼 짐을 하나 골라 주세요':'곧 가방에서 짐을 꺼낼 거예요'}</p>`}</div></div>`;
+    if(mine){const left=v.me.items.filter(i=>!i.out);
+      h+=`<div class="card"><h2>👜 꺼낼 짐을 하나씩 골라요</h2><p class="hint" style="margin:0 0 8px">누르면 모두의 화면에 짐이 꺼내져요. 꺼내면서 이야기를 나눠 주세요. 꺼내고 싶지 않은 짐은 가방에 두어도 괜찮아요.</p>
+        <div class="mine-list">${v.me.items.map(i=>`<button data-take="${i.id}" class="${i.out?'gone':''}" ${i.out?'disabled':''}><span class="w">${i.kg}kg</span><span>${esc(i.t)}</span></button>`).join('')}</div>
+        <div class="row" style="justify-content:center;margin-top:14px"><button class="ok big" id="doneB">${left.length?'🙏 여기까지 나눌게요':'🙏 나눔 마치기'}</button></div></div>`}
+    else h+=`<div class="card center"><h2>💌 마음 보내기</h2><div class="reacts">${['🙏','❤️','🤝','🫂','💪'].map(e=>`<button data-rx="${e}">${e}</button>`).join('')}</div><p class="hint" style="margin:8px 0 0">🙏 기도할게요 · ❤️ 사랑해요 · 🤝 함께해요 · 🫂 안아 주고 싶어요 · 💪 힘내요</p></div>`;
+    h+=`<div class="card"><h2>🧭 나눔 순서</h2>${pplHTML(v,'share')}${isHost?`<div class="row" style="justify-content:center;margin-top:12px"><button class="sm" id="skipB">⏭ 다음 사람으로</button><button class="sm" id="endB">🏁 나눔 마치기</button></div>`:''}</div>`}
+  else if(ph==='end'){const[vv,vr]=VERSES[v.vi%VERSES.length];
+    h+=`<div class="card center"><div class="wib" style="font-family:Jua,sans-serif;color:#a0522d;letter-spacing:.12em">TODAY WE SHARED</div><h2>오늘 우리가 함께 내려놓은 마음의 짐</h2><div class="total">${v.totalKg}<span style="font-size:26px">kg</span></div>
+      <p class="hint">${v.players.length}명이 메고 온 짐 ${v.totalAll}kg 가운데 ${v.totalKg}kg을 꺼내 나눴어요</p>
+      <div class="verse">"${esc(vv)}"<b>- ${vr}</b></div>
+      <p style="margin:14px 0 0;word-break:keep-all">나눈 짐을 서로 기억하며, 이번 한 주 동안 서로를 위해 기도해 주세요 🙏</p>
+      ${isHost?`<div class="row" style="justify-content:center;margin-top:14px"><button id="again">🔄 가방 비우고 다시 하기</button></div>`:''}</div>
+      <div class="card"><h2>🎒 함께한 사람들</h2>${pplHTML(v,'lobby')}</div>`}
+  app.innerHTML=h;
+  /* 꺼낸 짐 튀어나오기 · 마음 보내기 날아오르기 */
+  if(ph==='share'){document.querySelectorAll('.out').forEach(el=>{const id=el.dataset.o;if(!shownOuts.has(id)){if(!firstPaint)el.classList.add('new');shownOuts.add(id)}});
+    const st=$('#stage');(v.rx||[]).forEach(r=>{if(shownRx.has(r.id))return;shownRx.add(r.id);if(firstPaint)return;const f=document.createElement('div');f.className='fly';f.textContent=r.e;f.style.left=(15+Math.random()*70)+'%';st.appendChild(f);setTimeout(()=>f.remove(),2500)})}
+  firstPaint=false;bind(v)}
+function bind(v){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+  on('#cp',async()=>{const url=location.origin+location.pathname+'?room='+v.room;try{await navigator.clipboard.writeText(url);toast('초대 링크를 복사했어요')}catch(_){prompt('이 링크를 보내 주세요',url)}});
+  if(isHost&&$('#netSt'))$('#netSt').textContent='📡 초대 받는 중';
+  on('#goPack',()=>hostDo('pack'));on('#goShare',()=>hostDo('share'));on('#skipB',()=>hostDo('skip'));on('#endB',()=>hostDo('end'));on('#again',()=>hostDo('again'));
+  const setW=n=>{WKG=Math.max(1,Math.min(20,n));const w=$('#wv');if(w)w.textContent=WKG+'kg'};
+  on('#wm',()=>setW(WKG-1));on('#wp',()=>setW(WKG+1));
+  const add=()=>{const t=clip($('#itx').value,60);if(!t){toast('마음의 짐을 적어 주세요');$('#itx').focus();return}if(v.me.items.length>=12)return toast('가방에는 12개까지 넣을 수 있어요');doAct({t:'add',text:t,kg:WKG});setTimeout(()=>{const x=$('#itx');if(x)x.focus()},60)};
+  on('#addB',add);if($('#itx'))$('#itx').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}};
+  document.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{const x=$('#itx');x.value=b.dataset.idea;x.focus()});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>doAct({t:'del',id:b.dataset.del}));
+  document.querySelectorAll('[data-km],[data-kp]').forEach(b=>b.onclick=()=>{const id=b.dataset.km||b.dataset.kp,i=v.me.items.find(x=>x.id===id);if(i)doAct({t:'kg',id,kg:i.kg+(b.dataset.km?-1:1)})});
+  on('#ready',()=>doAct({t:'ready',v:true}));on('#unready',()=>doAct({t:'ready',v:false}));
+  document.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>doAct({t:'take',id:b.dataset.take}));
+  on('#doneB',()=>{const left=v.me.items.filter(i=>!i.out).length;if(left&&!confirm(`아직 가방에 짐 ${left}개가 남아 있어요. 여기까지 나눌까요?`))return;doAct({t:'done'})});
+  document.querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{doAct({t:'react',e:b.dataset.rx});b.animate([{transform:'scale(1.3)'},{transform:'none'}],{duration:300})})}
+
+if(HOSTING&&ROOM){try{G=JSON.parse(localStorage.getItem(HK())||'null')}catch(_){}if(G){isHost=true;MY=(G.players.find(p=>p.host)||{}).id;hostNet()}else{history.replaceState(null,'','./');ROOM=''}}
+else if(ROOM){let n='';try{n=sessionStorage.getItem('bg-name-'+ROOM)||''}catch(_){}if(n)joinRoom(n)}
+render();
+window.__bagTest={G:()=>G,act:(id,m)=>{const p=P(id);if(p)act(p,m)},addBot:n=>{const id='bot'+G.players.length;G.players.push({id,name:n,color:COLORS[G.players.length%COLORS.length],items:[],ready:false});broadcast();return id},hostDo};
+})();
+</script>
+<script src="../assets/scene.js?v=20261116d"></script><script src="../assets/home.js?v=20261130ib"></script>
+</body></html>
