@@ -115,3 +115,57 @@
   }
   if (document.body) setTimeout(hint, 800); else document.addEventListener("DOMContentLoaded", () => setTimeout(hint, 800));
 })();
+
+/* 🌐 카톡·인스타 같은 앱 안 브라우저로 열리면 휴대폰의 기본 브라우저(크롬·사파리)로 넘겨요.
+   앱마다 화면과 저장 기록이 따로라서, 어디서 링크를 눌러도 같은 기기면 같은 화면·같은 기록이 되도록 해요. */
+(function () {
+  if (window.__siteInApp) return; window.__siteInApp = 1;
+  function detect(ua) {
+    ua = ua || navigator.userAgent || "";
+    const android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    let app = "";
+    if (/KAKAOTALK/i.test(ua)) app = "카카오톡";
+    else if (/Instagram/i.test(ua)) app = "인스타그램";
+    else if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) app = "페이스북";
+    else if (/ Line\//i.test(ua)) app = "라인";
+    else if (/NAVER\(inapp/i.test(ua)) app = "네이버 앱";
+    else if (/DaumApps/i.test(ua)) app = "다음 앱";
+    else if (/band\//i.test(ua)) app = "밴드";
+    else if (/everytimeApp/i.test(ua)) app = "에브리타임";
+    else if (/Threads/i.test(ua)) app = "스레드";
+    else if (android && /; wv\)/.test(ua)) app = "앱";
+    return { app, android, ios, kakao: /KAKAOTALK/i.test(ua) };
+  }
+  const url = () => location.href;
+  function openOut(d) {
+    if (d.kakao) { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url()); return }
+    if (d.android) { location.href = "intent://" + location.host + location.pathname + location.search + location.hash.replace(/^#/, "#") + "#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=" + encodeURIComponent(url()) + ";end"; return }
+    if (d.ios) { location.href = "x-safari-" + url(); }
+  }
+  function banner(d) {
+    if (document.getElementById("inappBar")) return;
+    const b = document.createElement("div"); b.id = "inappBar";
+    b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 16px));box-sizing:border-box;word-break:keep-all;top:calc(8px + env(safe-area-inset-top,0px));z-index:9500;background:#3b2f2a;color:#fff;border-radius:14px;padding:10px 12px;font:14px/1.5 'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px";
+    const how = d.ios ? "오른쪽 아래(또는 위) <b>⋯ / 공유</b> → <b>Safari로 열기 · 외부 브라우저로 열기</b>를 눌러 주세요" : "오른쪽 위 <b>⋮</b> → <b>다른 브라우저로 열기 · Chrome으로 열기</b>를 눌러 주세요";
+    b.innerHTML = `<div>🌐 지금 <b>${d.app}</b> 안에서 열려 있어요. 화면과 저장한 기록이 앱마다 달라질 수 있어서, <b>기본 브라우저</b>로 열면 어디서 들어와도 똑같아요.<br><small style="opacity:.85">${how}</small></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-a="open" style="flex:1;min-width:120px;border:0;border-radius:10px;padding:8px;background:#fee9a8;color:#3b2f2a;font:inherit;cursor:pointer">🌐 브라우저로 열기</button><button type="button" data-a="copy" style="border:0;border-radius:10px;padding:8px 12px;background:#fff;color:#3b2f2a;font:inherit;cursor:pointer">🔗 링크 복사</button><button type="button" data-a="x" style="border:0;border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.15);color:#fff;font:inherit;cursor:pointer">닫기</button></div>`;
+    b.addEventListener("click", async e => {
+      const a = e.target.closest("button"); if (!a) return;
+      if (a.dataset.a === "open") openOut(d);
+      else if (a.dataset.a === "copy") { try { await navigator.clipboard.writeText(url()); a.textContent = "✓ 복사했어요" } catch (_) { prompt("이 링크를 복사해서 브라우저에 붙여 넣어 주세요", url()) } }
+      else { b.remove(); try { sessionStorage.setItem("inappBarX", "1") } catch (_) { } }
+    });
+    document.body.appendChild(b);
+  }
+  function run(ua) {
+    const d = detect(ua); if (!d.app) return d;
+    /* 카톡·안드로이드는 한 번 저절로 넘겨요 (돌아왔을 때 다시 넘기지 않도록 기억) */
+    let tried = false; try { tried = !!sessionStorage.getItem("inappTried") } catch (_) { }
+    if (!tried && !ua && (d.kakao || d.android)) { try { sessionStorage.setItem("inappTried", "1") } catch (_) { } openOut(d) }
+    let x = false; try { x = !!sessionStorage.getItem("inappBarX") } catch (_) { }
+    if (!x) { if (document.body) setTimeout(() => banner(d), 600); else document.addEventListener("DOMContentLoaded", () => setTimeout(() => banner(d), 600)) }
+    return d;
+  }
+  window.__inAppTest = ua => { const d = detect(ua); if (d.app) banner(d); return d };
+  run();
+})();
