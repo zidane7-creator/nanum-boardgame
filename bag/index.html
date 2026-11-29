@@ -163,7 +163,8 @@ function hostDo(a){
   if(a==='pack'){G.phase='pack'}
   else if(a==='share'){const who=G.players.filter(p=>p.items.length);if(!who.length)return toast('가방에 짐을 넣은 사람이 아직 없어요');
     if(who.length<G.players.length&&!confirm(`아직 짐을 넣지 않은 사람이 ${G.players.length-who.length}명 있어요. 그래도 나눔을 시작할까요?`))return;
-    const o=who.map(p=>p.id);for(let i=o.length-1;i>0;i--){const j=rnd(i+1);[o[i],o[j]]=[o[j],o[i]]}G.order=o;G.cur=0;G.rx=[];G.phase='share'}
+    /* 가방이 무거운 사람부터 (무게가 같으면 그 사람들끼리 무작위) */
+    const o=who.map(p=>({id:p.id,kg:sumKg(p.items),r:Math.random()})).sort((a,b)=>b.kg-a.kg||a.r-b.r).map(x=>x.id);G.order=o;G.cur=0;G.rx=[];G.phase='share'}
   else if(a==='skip'){nextTurn()}
   else if(a==='end'){if(!confirm('나눔을 마칠까요?'))return;G.phase='end'}
   else if(a==='again'){if(!confirm('모두의 가방을 비우고 처음부터 다시 할까요?'))return;G.players.forEach(p=>{p.items=[];p.ready=false});G.phase='pack';G.order=[];G.cur=0;G.rx=[];G.vi=rnd(VERSES.length)}
@@ -203,7 +204,7 @@ function render(){const v=cur();
       ${ROOM&&!HOSTING?'':`<div class="card"><h2>🚪 방에 들어가기</h2><div class="row"><input id="rc" maxlength="6" placeholder="방 코드 4자리" style="width:130px;text-transform:uppercase"><input id="jn" maxlength="10" placeholder="내 이름" value="${esc(saved)}" style="flex:1"><button class="go" id="jb">들어가기</button></div></div>`}
       <div class="card"><h2>📖 이렇게 해요</h2><ol style="margin:0;padding-left:20px;line-height:1.9">
         <li>방장이 방을 만들고 QR이나 방 코드로 사람들을 초대해요</li><li>각자 이름을 적고 들어오면 자기 가방이 생겨요</li>
-        <li>내 마음의 짐을 적고 무게(1kg 단위)를 정해서 가방에 넣어요</li><li>나눔 시간! 차례가 되면 가방에서 짐을 하나씩 꺼내며 이야기해요</li>
+        <li>내 마음의 짐을 적고 무게(1kg 단위)를 정해서 가방에 넣어요</li><li>나눔 시간! 가방이 무거운 사람부터 차례로, 짐을 하나씩 꺼내며 이야기해요</li>
         <li>듣는 사람들은 🙏 ❤️ 🤝 로 마음을 보내 주세요</li></ol></div>`;
     if(ROOM&&!HOSTING){app.insertAdjacentHTML('afterbegin',`<div class="card center"><h2>🎒 방 <span class="code" style="font-size:30px">${esc(ROOM)}</span> 에 초대받았어요</h2><div class="row" style="justify-content:center"><input id="jn2" maxlength="10" placeholder="내 이름" value="${esc(saved)}" style="max-width:220px"><button class="go big" id="jb2">들어가기</button></div><p class="hint" id="jSt"></p></div>`);
       const go=()=>{const n=clip($('#jn2').value,10);if(!n)return toast('이름을 적어 주세요');try{localStorage.setItem('bag-name',n)}catch(_){}joinRoom(n)};$('#jb2').onclick=go;$('#jn2').onkeydown=e=>{if(e.key==='Enter')go()}}
@@ -225,14 +226,14 @@ function render(){const v=cur();
       <div class="items">${me.items.map(i=>`<div class="it"><div class="pk" style="background:${me.color}">${i.kg}kg</div><div class="tx">${esc(i.t)}</div>${me.ready?'':`<div class="wt"><button class="sm" data-km="${i.id}">−</button><button class="sm" data-kp="${i.id}">＋</button></div><button class="del" data-del="${i.id}" title="빼기">✕</button>`}</div>`).join('')||'<p class="hint center">아직 가방이 비어 있어요</p>'}</div>
       <div class="row" style="justify-content:center;margin-top:14px">${me.ready?`<button id="unready">✏️ 다시 고치기</button>`:`<button class="ok big" id="ready" ${me.items.length?'':'disabled'}>✅ 다 쌌어요</button>`}</div></div>
       <div class="card"><h2>👥 다른 사람들 (${v.players.filter(p=>p.ready).length}/${v.players.length}명 다 쌌어요)</h2>${pplHTML(v,'pack')}
-      ${isHost?`<div class="row" style="justify-content:center;margin-top:14px"><button class="pri big" id="goShare">🎤 나눔 시작 (WHAT'S IN MY BAG)</button></div><p class="hint center">나누는 순서는 무작위로 정해져요</p>`:''}</div>`}
+      ${isHost?`<div class="row" style="justify-content:center;margin-top:14px"><button class="pri big" id="goShare">🎤 나눔 시작 (WHAT'S IN MY BAG)</button></div><p class="hint center">가방이 무거운 사람부터 차례로 나눠요</p>`:''}</div>`}
   else if(ph==='share'){const sp=v.sp,mine=v.me&&sp&&sp.id===v.me.id;
     h+=`<div class="stage" id="stage"><div class="wib">WHAT'S IN MY BAG?</div><h2>🎤 ${esc(sp.name)}의 가방</h2><p class="hint center" style="margin:2px 0 0">${v.cur+1} / ${v.order.length}번째 나눔</p>
       <div class="bagwrap">${bagSVG(sp.color,sp.leftKg)}<div class="kg">${sp.leftKg}<small>kg 남음</small></div></div>
       <div class="table">${sp.outs.map((o,k)=>`<div class="out" data-o="${o.id}"><span class="w">${o.kg}kg</span><div class="n">꺼낸 짐 ${k+1}</div><div class="t">${esc(o.t)}</div></div>`).join('')||`<p class="hint">${mine?'아래에서 꺼낼 짐을 하나 골라 주세요':'곧 가방에서 짐을 꺼낼 거예요'}</p>`}</div></div>`;
     if(mine){const left=v.me.items.filter(i=>!i.out);
       h+=`<div class="card"><h2>👜 꺼낼 짐을 하나씩 골라요</h2><p class="hint" style="margin:0 0 8px">누르면 모두의 화면에 짐이 꺼내져요. 꺼내면서 이야기를 나눠 주세요. 꺼내고 싶지 않은 짐은 가방에 두어도 괜찮아요.</p>
-        <div class="mine-list">${v.me.items.map(i=>`<button data-take="${i.id}" class="${i.out?'gone':''}" ${i.out?'disabled':''}><span class="w">${i.kg}kg</span><span>${esc(i.t)}</span></button>`).join('')}</div>
+        <div class="mine-list">${v.me.items.slice().sort((a,b)=>b.kg-a.kg).map(i=>`<button data-take="${i.id}" class="${i.out?'gone':''}" ${i.out?'disabled':''}><span class="w">${i.kg}kg</span><span>${esc(i.t)}</span></button>`).join('')}</div>
         <div class="row" style="justify-content:center;margin-top:14px"><button class="ok big" id="doneB">${left.length?'🙏 여기까지 나눌게요':'🙏 나눔 마치기'}</button></div></div>`}
     else h+=`<div class="card center"><h2>💌 마음 보내기</h2><div class="reacts">${['🙏','❤️','🤝','🫂','💪'].map(e=>`<button data-rx="${e}">${e}</button>`).join('')}</div><p class="hint" style="margin:8px 0 0">🙏 기도할게요 · ❤️ 사랑해요 · 🤝 함께해요 · 🫂 안아 주고 싶어요 · 💪 힘내요</p></div>`;
     h+=`<div class="card"><h2>🧭 나눔 순서</h2>${pplHTML(v,'share')}${isHost?`<div class="row" style="justify-content:center;margin-top:12px"><button class="sm" id="skipB">⏭ 다음 사람으로</button><button class="sm" id="endB">🏁 나눔 마치기</button></div>`:''}</div>`}
