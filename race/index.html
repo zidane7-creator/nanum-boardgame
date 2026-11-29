@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.googletagmanager.com https://js.tosspayments.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://api.github.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://api.open-meteo.com https://api.met.no https://wttr.in https://api.mymemory.translated.net https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.doubleclick.net https://www.google.com https://*.tosspayments.com https://0.peerjs.com wss://0.peerjs.com wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; frame-src 'self' https://www.bskorea.or.kr https://*.tosspayments.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.tosspayments.com">
 <meta name="referrer" content="strict-origin-when-cross-origin"><script async src="https://www.googletagmanager.com/gtag/js?id=G-0WTWY3TPES"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-0WTWY3TPES");</script>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>/* 📱 휴대폰 가로 = 노트북 화면(폭 1280) */(function(){try{var w=screen.width,h=screen.height,ph=Math.min(w,h)<600&&(matchMedia("(pointer:coarse)").matches||"ontouchstart" in window),ld=(screen.orientation&&screen.orientation.type)?screen.orientation.type.indexOf("landscape")===0:w>h;if(ph&&ld){var s=(Math.max(w,h)/1280).toFixed(4),m=document.querySelector('meta[name="viewport"]');m.setAttribute("data-orig",m.getAttribute("content"));m.setAttribute("content","width=1280, initial-scale="+s+", minimum-scale="+s+", viewport-fit=cover");document.documentElement.className+=" laptop-view"}}catch(e){}})()</script>
 <title>양 달리기 | 치영의 교회 생활 즐기기 · 양 장애물 달리기 순위 추첨</title>
 <meta name="description" content="이름 * 숫자로 양을 만들어 장애물 달리기를 시켜요. 먼저(또는 늦게) 도착한 양 순서로 순위를 정하고, 포디움 인원과 등수별 상품, 중복 제거까지 설정할 수 있는 교회 레크리에이션 추첨 게임.">
 <meta name="keywords" content="순위 정하기, 추첨 게임, 양 달리기, 경품 추첨, 교회 레크리에이션, 사다리 대신">
@@ -82,6 +82,12 @@ main.wide{max-width:1300px}
 .stage .livebox .lm{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .stage .livebox li.fin .lm{color:#2b8a3e}
 @media (max-width:600px){.stage .ticker{width:170px}.stage .hud .chip{font-size:13px}.stage .livebox{width:170px;font-size:14px}.stage .livebox li{font-size:14px}}
+/* 📱 세로 휴대폰: 경주 화면 위쪽 버튼은 한 줄로 밀어서 보고, 순위 상자는 작게 */
+@media (max-width:600px){.stage .hud .row{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px;padding-bottom:2px}.stage .hud .row::-webkit-scrollbar{display:none}
+ .stage .hud .row>*{flex:none}.stage .hud .legend{flex-wrap:nowrap;display:flex;gap:4px}.stage .hud .chip{font-size:12px;padding:2px 7px;white-space:nowrap}
+ .stage .hud .sm{font-size:12px;padding:4px 9px;white-space:nowrap}.stage .camhint{display:none}.stage .cast{font-size:13px;padding:5px 9px}
+ .stage .livebox{width:132px;font-size:12px;padding:6px 8px;bottom:58px}.stage .livebox h3{font-size:12px}.stage .livebox li{font-size:12px}
+ .stage .ticker{width:128px;bottom:58px;padding:7px}.stage .ticker h3{font-size:13px}}
 body.racing #homeFab{display:none!important}
 /* result */
 .podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:10px 0 4px;min-height:260px}
@@ -767,5 +773,5 @@ renderSetup();
 })();
 </script>
 <script src="../assets/scene.js?v=20261116d"></script>
-<script src="../assets/home.js?v=20261128fs"></script>
+<script src="../assets/home.js?v=20261130lv"></script>
 </body></html>

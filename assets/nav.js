@@ -80,3 +80,38 @@
   }, true);
   if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
 })();
+/* 📱 레크리에이션: 휴대폰을 가로로 돌리면 노트북과 같은 화면(폭 1280)으로 보여요.
+   그대로 TV에 미러링하면 노트북으로 띄운 것과 같은 모습이 돼요. 세로로 돌리면 원래 휴대폰 화면으로 돌아와요. */
+(function () {
+  if (window.__siteFit) return; window.__siteFit = 1;
+  const REC = /\/(worldcup|tele|yut|paul|harvest|liar|race|barrel|teams|rank|debate|silence|curl|ladder|goldenbell|bingo)\/?/;
+  if (!REC.test(location.pathname)) return;
+  const vp = document.querySelector('meta[name="viewport"]'); if (!vp) return;
+  const ORIG = vp.getAttribute("data-orig") || vp.getAttribute("content") || "width=device-width, initial-scale=1, viewport-fit=cover";
+  const sc = () => (Math.max(screen.width, screen.height) / 1280).toFixed(4);
+  const laptop = () => "width=1280, initial-scale=" + sc() + ", minimum-scale=" + sc() + ", viewport-fit=cover";
+  const phone = () => Math.min(screen.width, screen.height) < 600 && (matchMedia("(pointer:coarse)").matches || "ontouchstart" in window);
+  const land = () => { try { if (screen.orientation && screen.orientation.type) return screen.orientation.type.indexOf("landscape") === 0 } catch (_) { }
+    if (typeof window.orientation === "number") return Math.abs(window.orientation) === 90; return screen.width > screen.height };
+  let cur = vp.getAttribute("content");
+  function apply() {
+    const L = phone() && land(), want = L ? laptop() : ORIG; if (want === cur) return; cur = want;
+    /* 돌렸을 때 배율이 남아 있지 않도록 잠깐 고정했다가 풀어요 (아이폰 사파리) */
+    vp.setAttribute("content", want + (L ? ", maximum-scale=" + sc() : ", maximum-scale=1")); setTimeout(() => { if (cur === want) vp.setAttribute("content", want) }, 350);
+    document.documentElement.classList.toggle("laptop-view", L);
+    setTimeout(() => { try { dispatchEvent(new Event("resize")) } catch (_) { } }, 120);
+  }
+  apply();
+  addEventListener("orientationchange", () => setTimeout(apply, 60));
+  try { screen.orientation && screen.orientation.addEventListener("change", () => setTimeout(apply, 60)) } catch (_) { }
+  addEventListener("resize", () => { clearTimeout(apply._t); apply._t = setTimeout(apply, 150) });
+  /* 세로로 볼 때 한 번 안내 */
+  function hint() {
+    if (!phone() || land()) return; try { if (sessionStorage.getItem("landHint")) return; sessionStorage.setItem("landHint", "1") } catch (_) { }
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:9100;background:#3b2f2a;color:#fff;padding:9px 14px;border-radius:12px;font:14px/1.5 'Jua','Apple SD Gothic Neo',sans-serif;max-width:90vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25)";
+    d.innerHTML = "📱↻ 휴대폰을 <b>가로로 돌리면</b> 노트북 화면처럼 크게 보여요<br><small style='opacity:.8'>TV에 연결할 때는 가로로 돌리고 ⛶ 전체보기를 눌러 주세요</small>";
+    d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 6000);
+  }
+  if (document.body) setTimeout(hint, 800); else document.addEventListener("DOMContentLoaded", () => setTimeout(hint, 800));
+})();
