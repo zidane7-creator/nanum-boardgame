@@ -43,6 +43,12 @@ main{max-width:860px;margin:0 auto;padding:14px 12px 96px}
 .bagwrap svg{height:100%;width:auto;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.3,1.6,.5,1);overflow:visible}
 .kg{position:absolute;right:calc(50% - 150px);top:8px;background:#3b2a20;color:#fff;font-family:Jua,sans-serif;border-radius:999px;padding:4px 14px;font-size:20px;transform:rotate(6deg)}
 .kg small{font-size:13px;opacity:.8}
+.tier{position:absolute;left:calc(50% - 150px);top:10px;background:#fff;border:2px solid #3b2a20;color:#3b2a20;font-family:Jua,sans-serif;border-radius:999px;padding:3px 12px;font-size:17px;transform:rotate(-5deg);box-shadow:0 3px 0 #3b2a20}
+.bagwrap svg{animation:bob 3.2s ease-in-out infinite}
+.bagwrap.pop svg{animation:pop2 .7s cubic-bezier(.3,1.7,.5,1),bob 3.2s ease-in-out .7s infinite}
+@keyframes bob{50%{transform:translateY(-5px) rotate(-1.2deg)}}
+@keyframes pop2{0%{transform:scale(.6)}100%{transform:none}}
+.tiers{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.tiers span{font-size:12.5px;border:1.5px solid #cdbda6;border-radius:999px;padding:1px 8px;color:var(--muted);background:#fff}.tiers span.on{border-color:#3b2a20;color:#3b2a20;background:#fff1cc}
 /* 짐 싸기 */
 .add{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
 .wt{display:flex;align-items:center;gap:4px}.wt b{font-family:Jua,sans-serif;font-size:22px;min-width:58px;text-align:center}
@@ -74,7 +80,7 @@ main{max-width:860px;margin:0 auto;padding:14px 12px 96px}
 .verse b{display:block;color:#a0522d;font-size:14px;font-weight:400}
 .total{font-family:Jua,sans-serif;font-size:56px;text-align:center;line-height:1.1;color:#a0522d}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#3b2a20;color:#fff;padding:9px 16px;border-radius:14px;z-index:300;font-size:15px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}.toast.show{opacity:1}
-@media (max-width:560px){.add{grid-template-columns:1fr}.add .wt{justify-content:center}.bagwrap{height:200px}.kg{right:8px}.out{width:100%}}
+@media (max-width:560px){.add{grid-template-columns:1fr}.add .wt{justify-content:center}.bagwrap{height:200px}.kg{right:8px}.tier{left:8px}.out{width:100%}}
 </style>
 </head><body>
 <div class="top"><a href="../">← 목장</a><span class="ttl">🎒 마음의 짐가방</span></div>
@@ -88,16 +94,70 @@ let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add(
 const app=$('#app');
 /* 사람마다 다른 가방 색 */
 const COLORS=['#e8503a','#2f6fb0','#3f9a55','#f5b82e','#7a4fb0','#e07a9a','#1f9aa0','#a0522d','#5b6b7a','#d8701c','#6a8f2a','#b03060','#3a6bd8','#8a5a2a','#2a8f6a','#c05a8a'];
-/* 배낭 그림: kg가 늘수록 불룩해져요 */
-function bagSVG(color,kg,small){const s=Math.min(1,(kg||0)/30),bul=8+s*16;
-  return `<svg viewBox="0 0 160 190" ${small?'class="mini"':''} aria-hidden="true"><g stroke="#3b2a20" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-  <path d="M52 52c0-26 56-26 56 0" fill="none" stroke-width="9"/><path d="M52 52c0-26 56-26 56 0" fill="none" stroke="${color}" stroke-width="3"/>
-  <path d="M30 70c0-20 16-28 50-28s50 8 50 28v${78+bul*.3}c0 14-10 22-22 22H52c-12 0-22-8-22-22z" fill="${color}" transform="translate(80 120) scale(${1+s*.12} 1) translate(-80 -120)"/>
-  <path d="M34 82c30 ${-bul*.4} 62 ${-bul*.4} 92 0" fill="none" stroke-width="4" opacity=".55"/>
-  <rect x="48" y="104" width="64" height="${46+s*8}" rx="12" fill="#fff" fill-opacity=".28"/>
-  <path d="M48 118h64" stroke-width="4" opacity=".7"/><rect x="74" y="111" width="12" height="15" rx="3" fill="#f5d36a"/>
-  <path d="M30 96h-6c-6 0-9 5-9 11v34c0 6 4 10 10 10h5M130 96h6c6 0 9 5 9 11v34c0 6-4 10-10 10h-5" fill="${color}"/>
-  </g></svg>`}
+/* 무게에 따라 바뀌는 가방 (모두 입체로): ~10kg 에코백 · ~20kg 백팩 · ~30kg 더플백 · ~40kg 캐리어 · 41kg~ 이민가방 */
+const TIERS=[[10,'eco','에코백'],[20,'pack','백팩'],[30,'duffel','더플백'],[40,'case','캐리어'],[1e9,'imm','이민가방']];
+const tierOf=kg=>TIERS.find(t=>(kg||0)<=t[0]);
+const hx=c=>{c=c.replace('#','');return[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))};
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const lt=(c,t)=>mix(c,'#ffffff',t),dk=(c,t)=>mix(c,'#000000',t);
+let GID=0;
+function bagSVG(color,kg,small){const T=tierOf(kg),id='b'+(++GID),k=T[1];
+  /* 같은 가방 안에서도 무게가 늘수록 조금씩 불룩해져요 */
+  const lo=k==='eco'?0:TIERS[TIERS.indexOf(T)-1][0],span=k==='imm'?40:T[0]-lo,f=Math.max(0,Math.min(1,((kg||0)-lo)/span)),sw=1+f*.08;
+  const O='#3b2a20',W=4;
+  const grad=(n,c1,c2,dir)=>`<linearGradient id="${id}${n}" ${dir==='h'?'x1="0" y1="0" x2="1" y2="0"':'x1="0" y1="0" x2="0" y2="1"'}><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
+  const shine=`<radialGradient id="${id}sh" cx=".3" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
+  let defs=shine,body='';
+  if(k==='eco'){const cb=mix(color,'#f4ead6',.72);
+    defs+=grad('f',lt(cb,.25),dk(cb,.08))+grad('s',dk(cb,.12),dk(cb,.25),'h');
+    body=`<path d="M86 74C86 30 136 30 138 72" fill="none" stroke="${O}" stroke-width="10" stroke-linecap="round"/><path d="M86 74C86 30 136 30 138 72" fill="none" stroke="${dk(color,.15)}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M140 78l20-9v96l-20 13z" fill="url(#${id}s)" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/>
+      <path d="M48 78h92l3 100H45z" fill="url(#${id}f)" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/>
+      <path d="M48 78h92l20-9H70z" fill="${dk(cb,.35)}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M66 80C64 22 122 22 122 80" fill="none" stroke="${O}" stroke-width="11" stroke-linecap="round"/><path d="M66 80C64 22 122 22 122 80" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
+      <path d="M94 118c-7-8-20-1-13 10l13 12 13-12c7-11-6-18-13-10z" fill="${color}" stroke="${O}" stroke-width="3"/>
+      <path d="M60 150q12 6 6 24M128 140q-8 10 0 34" fill="none" stroke="${dk(cb,.18)}" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M48 78h92l3 100H45z" fill="url(#${id}sh)"/>`}
+  else if(k==='pack'){defs+=grad('f',lt(color,.18),dk(color,.12))+grad('s',dk(color,.22),dk(color,.38),'h');
+    body=`<path d="M78 58c0-26 46-26 46 0" fill="none" stroke="${O}" stroke-width="10"/><path d="M78 58c0-26 46-26 46 0" fill="none" stroke="${dk(color,.2)}" stroke-width="4"/>
+      <path d="M150 72c14 4 18 14 18 26v62c0 12-8 18-18 20z" fill="url(#${id}s)" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/>
+      <path d="M36 92c0-24 20-36 58-36s58 12 58 36v70c0 14-10 22-24 22H60c-14 0-24-8-24-22z" fill="url(#${id}f)" stroke="${O}" stroke-width="${W}"/>
+      <path d="M44 96c30-12 70-12 100 0" fill="none" stroke="${dk(color,.3)}" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="56" y="118" width="76" height="52" rx="16" fill="${lt(color,.12)}" stroke="${O}" stroke-width="3.5"/>
+      <path d="M58 132h72" stroke="${O}" stroke-width="3"/><rect x="88" y="126" width="12" height="14" rx="3" fill="#f5d36a" stroke="${O}" stroke-width="2.5"/>
+      <path d="M156 96v58" stroke="${dk(color,.45)}" stroke-width="6" stroke-linecap="round"/>
+      <path d="M36 92c0-24 20-36 58-36s58 12 58 36v70c0 14-10 22-24 22H60c-14 0-24-8-24-22z" fill="url(#${id}sh)"/>`}
+  else if(k==='duffel'){defs+=grad('f',lt(color,.22),dk(color,.18))+grad('e',dk(color,.15),dk(color,.4),'h');
+    body=`<path d="M40 100C40 40 160 40 160 100" fill="none" stroke="${O}" stroke-width="5"/><path d="M40 100C40 40 160 40 160 100" fill="none" stroke="${dk(color,.35)}" stroke-width="2"/>
+      <rect x="22" y="96" width="150" height="86" rx="43" fill="url(#${id}f)" stroke="${O}" stroke-width="${W}"/>
+      <ellipse cx="160" cy="139" rx="16" ry="42" fill="url(#${id}e)" stroke="${O}" stroke-width="${W}"/>
+      <ellipse cx="160" cy="139" rx="7" ry="20" fill="none" stroke="${lt(color,.2)}" stroke-width="2.5"/>
+      <path d="M44 104c30-8 90-8 116 0" fill="none" stroke="${O}" stroke-width="3" stroke-dasharray="4 3"/>
+      <path d="M72 104C72 66 124 66 124 104" fill="none" stroke="${O}" stroke-width="11" stroke-linecap="round"/><path d="M72 104C72 66 124 66 124 104" fill="none" stroke="${dk(color,.25)}" stroke-width="6" stroke-linecap="round"/>
+      <path d="M72 104v58M124 104v58" stroke="${dk(color,.32)}" stroke-width="7"/>
+      <rect x="80" y="128" width="36" height="30" rx="8" fill="${lt(color,.15)}" stroke="${O}" stroke-width="3"/>
+      <rect x="22" y="96" width="150" height="86" rx="43" fill="url(#${id}sh)"/>`}
+  else if(k==='case'){defs+=grad('f',lt(color,.2),dk(color,.15))+grad('s',dk(color,.28),dk(color,.45),'h');
+    body=`<path d="M80 62V18h40v44" fill="none" stroke="${O}" stroke-width="8" stroke-linejoin="round"/><path d="M80 62V18h40v44" fill="none" stroke="#9aa3ad" stroke-width="3.5" stroke-linejoin="round"/><rect x="74" y="12" width="52" height="11" rx="5" fill="#4a4f56" stroke="${O}" stroke-width="3"/>
+      <path d="M144 66l20-12v108l-20 14z" fill="url(#${id}s)" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/>
+      <path d="M52 66l20-12h92l-20 12z" fill="${lt(color,.25)}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="52" y="64" width="92" height="114" rx="14" fill="url(#${id}f)" stroke="${O}" stroke-width="${W}"/>
+      <path d="M74 72v98M98 72v98M122 72v98" stroke="${dk(color,.22)}" stroke-width="4" stroke-linecap="round"/><path d="M77 72v98M101 72v98M125 72v98" stroke="${lt(color,.35)}" stroke-width="2" stroke-linecap="round"/>
+      <path d="M52 80v-2c0-8 6-14 14-14h2M144 80v-2c0-8-6-14-14-14h-2M52 162v2c0 8 6 14 14 14h2M144 162v2c0 8-6 14-14 14h-2" fill="none" stroke="#6b7078" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="66" cy="184" r="7" fill="#2f3237" stroke="${O}" stroke-width="2.5"/><circle cx="130" cy="184" r="7" fill="#2f3237" stroke="${O}" stroke-width="2.5"/><circle cx="156" cy="172" r="6" fill="#2f3237" stroke="${O}" stroke-width="2.5"/>
+      <rect x="52" y="64" width="92" height="114" rx="14" fill="url(#${id}sh)"/>`}
+  else{const base=mix(color,'#ffffff',.15);
+    defs+=`<pattern id="${id}p" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="${base}"/><rect y="9" width="26" height="8" fill="#ffffff" fill-opacity=".55"/><rect x="9" width="8" height="26" fill="${dk(color,.35)}" fill-opacity=".55"/><path d="M0 4h26M4 0v26" stroke="${dk(color,.5)}" stroke-width="1.5" opacity=".6"/><path d="M0 21h26M21 0v26" stroke="#fff" stroke-width="1" opacity=".7"/></pattern>`;
+    body=`<path d="M156 80l30-18v104l-30 18z" fill="url(#${id}p)" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/><path d="M156 80l30-18v104l-30 18z" fill="#000" fill-opacity=".28"/>
+      <path d="M14 80l30-18h142l-30 18z" fill="url(#${id}p)" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/><path d="M14 80l30-18h142l-30 18z" fill="#fff" fill-opacity=".22"/>
+      <rect x="14" y="80" width="142" height="104" rx="6" fill="url(#${id}p)" stroke="${O}" stroke-width="${W}"/>
+      <path d="M24 74l22-12h126" fill="none" stroke="${O}" stroke-width="2.5" stroke-dasharray="5 3"/>
+      <path d="M56 64C56 34 96 34 96 64M104 64C104 34 144 34 144 64" fill="none" stroke="${O}" stroke-width="10" stroke-linecap="round"/><path d="M56 64C56 34 96 34 96 64M104 64C104 34 144 34 144 64" fill="none" stroke="${dk(color,.25)}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M56 64v24M96 64v24M104 64v24M144 64v24" stroke="${dk(color,.3)}" stroke-width="6"/>
+      <rect x="14" y="80" width="142" height="104" rx="6" fill="url(#${id}sh)"/>`}
+  return`<svg viewBox="0 0 200 200" ${small?'class="mini"':''} data-tier="${k}" aria-hidden="true"><defs>${defs}</defs>
+    <ellipse cx="100" cy="190" rx="${k==='imm'?92:k==='duffel'?82:62}" ry="8" fill="#000" opacity=".16"/>
+    <g transform="translate(100 190) scale(${sw} ${1+f*.03}) translate(-100 -190)">${body}</g></svg>`}
 /* 나눔 끝 말씀 */
 const VERSES=[['수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라','마태복음 11장 28절'],['네 짐을 여호와께 맡겨 버리라 너를 붙드시고 의인의 요동함을 영영히 허락지 아니하시리로다','시편 55편 22절'],['너희가 짐을 서로 지라 그리하여 그리스도의 법을 성취하라','갈라디아서 6장 2절'],['너희 염려를 다 주께 맡겨 버리라 이는 저가 너희를 권고하심이니라','베드로전서 5장 7절']];
 const IDEAS=['진로 고민','가족 걱정','건강','관계의 어려움','시험·과제','회사 일','돈 걱정','외로움','신앙의 메마름','미안한 마음'];
@@ -124,7 +184,7 @@ function viewFor(pid){const me=P(pid),ph=G.phase;
   const v={ph,room:G.room,vi:G.vi,me:me?{id:me.id,name:me.name,host:!!me.host,color:me.color,items:me.items,ready:me.ready}:null,
     players:G.players.map(p=>({id:p.id,name:p.name,color:p.color,ready:p.ready,n:p.items.length,host:!!p.host,
       /* 무게는 나눌 차례가 되어 꺼낸 짐만 보여요 */
-      outKg:sumKg(p.items.filter(i=>i.out)),kg:(ph==='end'||p.id===pid)?sumKg(p.items):null})),order:G.order,cur:G.cur,rx:G.rx.slice(-12)};
+      outKg:sumKg(p.items.filter(i=>i.out)),bk:sumKg(p.items),kg:(ph==='end'||p.id===pid)?sumKg(p.items):null})),order:G.order,cur:G.cur,rx:G.rx.slice(-12)};
   if(ph==='share'||ph==='end'){const s=P(G.order[G.cur]);if(s)v.sp={id:s.id,name:s.name,color:s.color,n:s.items.length,leftKg:sumKg(s.items.filter(i=>!i.out)),
     outs:s.items.filter(i=>i.out).sort((a,b)=>a.at-b.at).map(i=>({id:i.id,t:i.t,kg:i.kg}))};
     if(ph==='end')v.totalKg=G.players.reduce((n,p)=>n+sumKg(p.items.filter(i=>i.out)),0),v.totalAll=G.players.reduce((n,p)=>n+sumKg(p.items),0)}
@@ -187,13 +247,13 @@ async function joinRoom(name){CL.name=name;try{CL.id=sessionStorage.getItem('bg-
 function doAct(m){if(isHost)act(P(MY),m);else CL.send(m)}
 
 /* =================== 화면 =================== */
-let WKG=3,shownOuts=new Set(),shownRx=new Set(),firstPaint=true;
+let LAST_T={},WKG=3,shownOuts=new Set(),shownRx=new Set(),firstPaint=true;
 function cur(){return isHost?viewFor(MY):LV}
 function pplHTML(v,mode){return`<div class="ppl">${v.players.map(p=>{const me=v.me&&p.id===v.me.id;let cls='pp'+(me?' mine':'');let st='';
   if(mode==='pack'){if(p.ready)cls+=' ready';st=p.ready?'✅ 다 쌌어요':(p.n?`짐 ${p.n}개 싸는 중`:'가방이 비어 있어요')}
   else if(mode==='share'){const i=v.order.indexOf(p.id);if(i===v.cur)cls+=' now',st='🎤 지금 나누는 중';else if(i>=0&&i<v.cur)cls+=' done',st=`나눔 마침 · ${p.outKg}kg`;else st=i>=0?`${i-v.cur}번째 뒤`:'짐 없음'}
   else st=p.host?'방장':'함께해요';
-  return`<div class="${cls}">${bagSVG(p.color,mode==='share'&&v.order.indexOf(p.id)===v.cur?0:(p.kg==null?p.n*3:p.kg),true)}<div class="nm">${esc(p.name)}${me?' (나)':''}</div><div class="st">${st}</div></div>`}).join('')}</div>`}
+  return`<div class="${cls}">${bagSVG(p.color,mode==='share'?p.bk-p.outKg:p.bk,true)}<div class="nm">${esc(p.name)}${me?' (나)':''}</div><div class="st">${st}</div></div>`}).join('')}</div>`}
 function render(){const v=cur();
   if(!v){/* 첫 화면 */
     let saved='';try{saved=localStorage.getItem('bag-name')||''}catch(_){}
@@ -220,7 +280,7 @@ function render(){const v=cur();
       ${isHost?`<div class="row" style="justify-content:center;margin-top:14px"><button class="pri big" id="goPack">🎒 가방 나눠 주고 짐 싸기 시작</button></div>`:`<p class="hint center" style="margin:12px 0 0">방장이 시작하면 내 가방이 생겨요. 조금만 기다려 주세요 🙂</p>`}</div>`}
   else if(ph==='pack'){const me=v.me,kg=sumKg(me.items);
     h+=`<div class="card"><h2>🎒 ${esc(me.name)}의 가방</h2><p class="hint" style="margin:0 0 6px">오늘 이 자리에 메고 나온 <b>지금 나의 마음의 짐</b>을 넣어 주세요. 다른 사람들은 내가 꺼내기 전까지 내용을 볼 수 없어요.</p>
-      <div class="bagwrap">${bagSVG(me.color,kg)}<div class="kg">${kg}<small>kg</small></div></div>
+      <div class="bagwrap" data-bw="me">${bagSVG(me.color,kg)}<div class="tier">${tierOf(kg)[2]}</div><div class="kg">${kg}<small>kg</small></div></div><div class="tiers">${TIERS.map(x=>`<span class="${x===tierOf(kg)?'on':''}">${x[2]} ${x[0]>1e8?'41kg~':'~'+x[0]+'kg'}</span>`).join('')}</div>
       ${me.ready?'':`<div class="add"><input id="itx" maxlength="60" placeholder="마음의 짐 (예: 취업 준비가 막막해요)"><div class="wt"><button id="wm" aria-label="1kg 빼기">−</button><b id="wv">${WKG}kg</b><button id="wp" aria-label="1kg 더하기">＋</button></div><button class="go" id="addB">가방에 넣기</button></div>
       <div class="chipz">${IDEAS.map(t=>`<button data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}
       <div class="items">${me.items.map(i=>`<div class="it"><div class="pk" style="background:${me.color}">${i.kg}kg</div><div class="tx">${esc(i.t)}</div>${me.ready?'':`<div class="wt"><button class="sm" data-km="${i.id}">−</button><button class="sm" data-kp="${i.id}">＋</button></div><button class="del" data-del="${i.id}" title="빼기">✕</button>`}</div>`).join('')||'<p class="hint center">아직 가방이 비어 있어요</p>'}</div>
@@ -229,7 +289,7 @@ function render(){const v=cur();
       ${isHost?`<div class="row" style="justify-content:center;margin-top:14px"><button class="pri big" id="goShare">🎤 나눔 시작 (WHAT'S IN MY BAG)</button></div><p class="hint center">가방이 무거운 사람부터 차례로 나눠요</p>`:''}</div>`}
   else if(ph==='share'){const sp=v.sp,mine=v.me&&sp&&sp.id===v.me.id;
     h+=`<div class="stage" id="stage"><div class="wib">WHAT'S IN MY BAG?</div><h2>🎤 ${esc(sp.name)}의 가방</h2><p class="hint center" style="margin:2px 0 0">${v.cur+1} / ${v.order.length}번째 나눔</p>
-      <div class="bagwrap">${bagSVG(sp.color,sp.leftKg)}<div class="kg">${sp.leftKg}<small>kg 남음</small></div></div>
+      <div class="bagwrap" data-bw="sp-${sp.id}">${bagSVG(sp.color,sp.leftKg)}<div class="tier">${tierOf(sp.leftKg)[2]}</div><div class="kg">${sp.leftKg}<small>kg 남음</small></div></div>
       <div class="table">${sp.outs.map((o,k)=>`<div class="out" data-o="${o.id}"><span class="w">${o.kg}kg</span><div class="n">꺼낸 짐 ${k+1}</div><div class="t">${esc(o.t)}</div></div>`).join('')||`<p class="hint">${mine?'아래에서 꺼낼 짐을 하나 골라 주세요':'곧 가방에서 짐을 꺼낼 거예요'}</p>`}</div></div>`;
     if(mine){const left=v.me.items.filter(i=>!i.out);
       h+=`<div class="card"><h2>👜 꺼낼 짐을 하나씩 골라요</h2><p class="hint" style="margin:0 0 8px">누르면 모두의 화면에 짐이 꺼내져요. 꺼내면서 이야기를 나눠 주세요. 꺼내고 싶지 않은 짐은 가방에 두어도 괜찮아요.</p>
@@ -248,6 +308,7 @@ function render(){const v=cur();
   /* 꺼낸 짐 튀어나오기 · 마음 보내기 날아오르기 */
   if(ph==='share'){document.querySelectorAll('.out').forEach(el=>{const id=el.dataset.o;if(!shownOuts.has(id)){if(!firstPaint)el.classList.add('new');shownOuts.add(id)}});
     const st=$('#stage');(v.rx||[]).forEach(r=>{if(shownRx.has(r.id))return;shownRx.add(r.id);if(firstPaint)return;const f=document.createElement('div');f.className='fly';f.textContent=r.e;f.style.left=(15+Math.random()*70)+'%';st.appendChild(f);setTimeout(()=>f.remove(),2500)})}
+  document.querySelectorAll('.bagwrap[data-bw]').forEach(w=>{const k=w.dataset.bw,tr=w.querySelector('svg').dataset.tier;if(LAST_T[k]&&LAST_T[k]!==tr){w.classList.add('pop')}LAST_T[k]=tr});
   firstPaint=false;bind(v)}
 function bind(v){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
   on('#cp',async()=>{const url=location.origin+location.pathname+'?room='+v.room;try{await navigator.clipboard.writeText(url);toast('초대 링크를 복사했어요')}catch(_){prompt('이 링크를 보내 주세요',url)}});
@@ -268,7 +329,7 @@ function bind(v){const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
 if(HOSTING&&ROOM){try{G=JSON.parse(localStorage.getItem(HK())||'null')}catch(_){}if(G){isHost=true;MY=(G.players.find(p=>p.host)||{}).id;hostNet()}else{history.replaceState(null,'','./');ROOM=''}}
 else if(ROOM){let n='';try{n=sessionStorage.getItem('bg-name-'+ROOM)||''}catch(_){}if(n)joinRoom(n)}
 render();
-window.__bagTest={G:()=>G,act:(id,m)=>{const p=P(id);if(p)act(p,m)},addBot:n=>{const id='bot'+G.players.length;G.players.push({id,name:n,color:COLORS[G.players.length%COLORS.length],items:[],ready:false});broadcast();return id},hostDo};
+window.__bagTest={bagSVG,G:()=>G,act:(id,m)=>{const p=P(id);if(p)act(p,m)},addBot:n=>{const id='bot'+G.players.length;G.players.push({id,name:n,color:COLORS[G.players.length%COLORS.length],items:[],ready:false});broadcast();return id},hostDo};
 })();
 </script>
 <script src="../assets/scene.js?v=20261116d"></script><script src="../assets/home.js?v=20261130ib"></script>
