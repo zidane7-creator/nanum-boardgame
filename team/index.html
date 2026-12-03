@@ -636,7 +636,6 @@ label.lb{color:var(--ink);font-weight:normal}
       <a href="#acct" data-v="acct">회계</a>
       <a href="#stats" data-v="stats">통계</a>
       <a href="#prayer" data-v="prayer">기도제목</a>
-      <a href="#album" data-v="album">앨범</a>
     </nav>
   </div>
 </header>
@@ -2261,7 +2260,7 @@ view.addEventListener('blur',e=>{if(e.target.id==='m-bday')e.target.value=normBd
   if(e.target.classList&&e.target.classList.contains('amt')&&e.target.value.trim()){e.target.value=parseAmt(e.target.value).toLocaleString('ko-KR')}},true);
 
 /* ---------- routing ---------- */
-const VIEWS=['attendance','calendar','acct','minutes','groups','members','stats','prayer','album'];
+const VIEWS=['attendance','calendar','acct','minutes','groups','members','stats','prayer'];
 function route(){const h=location.hash.slice(1);UI.view=VIEWS.includes(h)?h:'attendance';UI.confirmDel=null;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 
@@ -2279,7 +2278,7 @@ function startDb(db){
   db.collection('worship').onSnapshot(s=>{const next={};s.docs.forEach(d=>next[d.id]=clone(d.data()));for(const k in wDirty)if(S.worship[k])next[k]=S.worship[k];S.worship=next;requestRender()},()=>{});
   db.collection('prayer').onSnapshot(s=>{const next={};s.docs.forEach(d=>next[d.id]=clone(d.data()));for(const k in pDirty)if(S.prayer[k])next[k]=S.prayer[k];S.prayer=next;requestRender()},()=>{});
   db.doc('settings/prayer').onSnapshot(s=>{if(s.exists&&!pxDirty){S.pextra=clone((s.data()||{}).extras||[]);requestRender()}},()=>{});
-  db.collection('album').onSnapshot(s=>{const next=s.docs.map(d=>Object.assign({id:d.id},clone(d.data())));for(const k in aDirty){const loc=S.album.find(x=>x.id===k);if(!loc)continue;const i=next.findIndex(x=>x.id===k);if(i>=0)next[i]=loc;else next.push(loc)}S.album=next;requestRender()},()=>{});
+  /* 앨범은 뺐어요: 더는 주고받지 않아요 */ if(0)  db.collection('album').onSnapshot(s=>{const next=s.docs.map(d=>Object.assign({id:d.id},clone(d.data())));for(const k in aDirty){const loc=S.album.find(x=>x.id===k);if(!loc)continue;const i=next.findIndex(x=>x.id===k);if(i>=0)next[i]=loc;else next.push(loc)}S.album=next;requestRender()},()=>{});
   db.doc('settings/albumlines').onSnapshot(s=>{if(s.exists){S.albumLines=clone((s.data()||{}).lines||[]);requestRender()}},()=>{});
   db.collection('groups').onSnapshot(s=>{const next=s.docs.map(d=>Object.assign({id:d.id},clone(d.data())));
     for(const k in gDirty){const loc=S.groups.find(x=>x.id===k);if(!loc)continue;const i=next.findIndex(x=>x.id===k);if(i>=0)next[i]=loc;else next.push(loc)}
@@ -2311,7 +2310,7 @@ function shareOps(){const ops=[];
   ops.push(['settings/meta',{name:TNAME,year:TYEAR,start:TSTART,created:Date.now()}]);ops.push(['settings/cfg',clone(S.cfg||{})]);
   if(S.acct)ops.push(['settings/acct',clone(S.acct)]);ops.push(['settings/prayer',{extras:clone(S.pextra||[])}]);ops.push(['settings/albumlines',{lines:clone(S.albumLines||[])}]);
   const arr=(c,l)=>(l||[]).forEach(x=>{if(x&&x.id!=null)ops.push([c+'/'+x.id,strip(x)])}),obj=(c,o)=>Object.keys(o||{}).forEach(k=>ops.push([c+'/'+k,clone(o[k])]));
-  arr('members',S.members);obj('attendance',S.att);arr('minutes',S.minutes);arr('events',S.events);obj('worship',S.worship);obj('prayer',S.prayer);arr('notes',S.notes);arr('groups',S.groups);arr('album',S.album);obj('dues',S.dues);arr('ledger',S.ledger);
+  arr('members',S.members);obj('attendance',S.att);arr('minutes',S.minutes);arr('events',S.events);obj('worship',S.worship);obj('prayer',S.prayer);arr('notes',S.notes);arr('groups',S.groups);obj('dues',S.dues);arr('ledger',S.ledger);
   return ops}
 /* 🔒 pw가 있으면 잠근 새 공간에, old가 있으면 예전 공간을 지우고 옮겨요 */
 async function startShare(pw,old){const m=await SHARE.make(pw),ops=shareOps();await m.sp.putMany(ops);await SHARE.finish(m);
@@ -2319,11 +2318,11 @@ async function startShare(pw,old){const m=await SHARE.make(pw),ops=shareOps();aw
   const L=loadTeams(),t=L.find(x=>x.id===TEAM.id);Object.assign(t,{shareId:m.id,shareKey:m.key,shareLock:m.locked,sharePw:m.pw});saveTeams(L);location.reload()}
 function shareDialog(){const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),H3='<h3 style="margin:0 0 8px;font-size:22px">';
   if(TEAM.shareId){const url=SHARE.link(TEAM.shareId),lk=!!TEAM.shareLock;
-    SHARE.dialog({html:H3+'🔗 함께 쓰는 중이에요</h3><p style="margin:0 0 10px;font-size:15px;line-height:1.5">이 링크'+(lk?'와 비밀번호':'')+'를 받은 사람은 <b>'+E(TNAME)+'</b>의 출석부·회의록·명부·회계를 함께 보고 고칠 수 있어요. 누가 고치면 다른 사람 화면에도 바로 반영돼요.</p><input readonly value="'+E(url)+'" style="width:100%;font-size:13px;padding:8px;border:2px solid #cdbda6;border-radius:10px" onclick="this.select()">'+SHARE.pwInfo(TEAM.sharePw,lk)+'<p style="font-size:13px;color:#7a6a5c;margin:8px 0 0;line-height:1.5">⚠️ '+(lk?'링크와 비밀번호를 아는 사람만 들어와요.':'링크를 아는 사람은 누구나 볼 수 있으니 사역팀 안에서만 나눠 주세요.')+' 사진(앨범 이미지)은 올린 기기에만 저장돼요.</p>',
+    SHARE.dialog({html:H3+'🔗 함께 쓰는 중이에요</h3><p style="margin:0 0 10px;font-size:15px;line-height:1.5">이 링크'+(lk?'와 비밀번호':'')+'를 받은 사람은 <b>'+E(TNAME)+'</b>의 출석부·회의록·명부·회계를 함께 보고 고칠 수 있어요. 누가 고치면 다른 사람 화면에도 바로 반영돼요.</p><input readonly value="'+E(url)+'" style="width:100%;font-size:13px;padding:8px;border:2px solid #cdbda6;border-radius:10px" onclick="this.select()">'+SHARE.pwInfo(TEAM.sharePw,lk)+'<p style="font-size:13px;color:#7a6a5c;margin:8px 0 0;line-height:1.5">⚠️ '+(lk?'링크와 비밀번호를 아는 사람만 들어와요.':'링크를 아는 사람은 누구나 볼 수 있으니 사역팀 안에서만 나눠 주세요.')+'</p>',
       buttons:[['🔗 링크 복사',async()=>{try{await navigator.clipboard.writeText(url);alert('링크를 복사했어요')}catch(e){prompt('복사해 주세요',url)}return true},true],
         [lk?'🔒 비밀번호 바꾸기':'🔒 비밀번호 걸기',async()=>{const pw=await SHARE.askPw('새 비밀번호를 정해 주세요. <b>새 링크</b>가 만들어지고 지금 링크는 더 이상 쓸 수 없어요. 함께 쓰는 사람들에게 새 링크와 비밀번호를 다시 보내 주세요.','🔒 '+(lk?'비밀번호 바꾸기':'비밀번호 걸기'),true);if(pw==null||!pw.trim())return true;await startShare(pw,TEAM.shareKey||TEAM.shareId)}],
         ['이 기기에서 함께 쓰기 끄기',()=>{if(!confirm('이 기기에서는 함께 쓰기를 끄고, 지금 내용을 이 기기에만 저장할까요? (다른 사람은 계속 함께 써요)'))return true;saveLocal();const L=loadTeams(),t=L.find(x=>x.id===TEAM.id);['shareId','shareKey','shareLock','sharePw'].forEach(k=>delete t[k]);t.key=t.key||LS_KEY;saveTeams(L);location.reload()}]]});return}
-  SHARE.dialog({html:H3+'🔗 여러 사람과 함께 쓰기</h3><p style="margin:0 0 8px;font-size:15px;line-height:1.6">지금 이 기기에 있는 <b>'+E(TNAME)+'</b> 기록을 온라인 저장소에 올리고, 함께 쓸 수 있는 링크를 만들어요.</p><ul style="font-size:14px;line-height:1.6;margin:0;padding-left:18px"><li>링크를 받은 사람은 같은 기록을 실시간으로 보고 고쳐요</li><li>링크를 아는 사람만 들어올 수 있어요 (사역팀 안에서만 나눠 주세요)</li><li>앨범 사진 파일은 올린 기기에만 남아요</li></ul>'+SHARE.pwField(),
+  SHARE.dialog({html:H3+'🔗 여러 사람과 함께 쓰기</h3><p style="margin:0 0 8px;font-size:15px;line-height:1.6">지금 이 기기에 있는 <b>'+E(TNAME)+'</b> 기록을 온라인 저장소에 올리고, 함께 쓸 수 있는 링크를 만들어요.</p><ul style="font-size:14px;line-height:1.6;margin:0;padding-left:18px"><li>링크를 받은 사람은 같은 기록을 실시간으로 보고 고쳐요</li><li>링크를 아는 사람만 들어올 수 있어요 (사역팀 안에서만 나눠 주세요)</li></ul>'+SHARE.pwField(),
     buttons:[['함께 쓰기 시작',async w=>{const pw=w.querySelector('#__newPw').value;w.querySelector('h3').textContent='⏳ 올리는 중…';await startShare(pw)},true]]})}
 function teamHome(){
   let ht;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(ht);ht=setTimeout(()=>t.hidden=true,2600)};
@@ -2356,5 +2355,5 @@ boot();
 })();
 </script>
 <script src="../assets/scene.js?v=20261116d"></script>
-<script src="../assets/home.js?v=20261203b"></script>
+<script src="../assets/home.js?v=20261203d"></script>
 </body></html>

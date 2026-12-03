@@ -4,6 +4,7 @@
    저장 위치: Firestore users/{내 uid}/kv/{저장 이름} — 보안 규칙으로 나만 읽고 쓸 수 있어요. */
 (function () {
   if (window.__siteAccount) return; window.__siteAccount = 1;
+  const ROOT = (() => { try { return new URL("../", document.currentScript.src).href } catch (_) { return "/" } })();
   const CFG = { apiKey: "AIzaSyApRyYIDC1-c9OwtAaEKKM04L67UTSDAf4", authDomain: "chiyoung-church.firebaseapp.com", projectId: "chiyoung-church", storageBucket: "chiyoung-church.firebasestorage.app", messagingSenderId: "952146259627", appId: "1:952146259627:web:cd9d29c1b4cf0c5df411ee" };
   const V = "10.12.2";
   /* 계정에 저장하는 개인 기록 (방·게임 진행 상태나 화면 설정은 빼요) */
@@ -80,7 +81,7 @@
     if (inApp()) { toast("앱 안의 브라우저에서는 구글 로그인이 막혀 있어요. 크롬이나 사파리로 열어 주세요", 4200); return }
     try {
       await sdk(); const p = new FB.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
-      try { await FB.auth().signInWithPopup(p) }
+      try { await FB.auth().signInWithPopup(p); try { rawSet.call(LS, ON, "1") } catch (_) { } }
       catch (e) { if (/popup-blocked|operation-not-supported/.test(e.code || "")) { try { sessionStorage.setItem("acctRedirect", "1") } catch (_) { } await FB.auth().signInWithRedirect(p) } else if (!/popup-closed|cancelled-popup/.test(e.code || "")) throw e }
       start().catch(() => { });
     } catch (e) { toast(/unauthorized-domain|operation-not-allowed|configuration-not-found/.test(e.code || "") ? "이 주소에서는 아직 로그인을 쓸 수 없어요 (관리자 설정 필요)" : "로그인하지 못했어요. 잠시 뒤 다시 해 주세요", 4000) }
@@ -97,17 +98,31 @@
       toast("이 기기에서 내 기록을 지웠어요"); setTimeout(() => location.reload(), 900);
     }
   }
-  async function start() {
+  let started = null;
+  function start() { return started || (started = (async () => {
     await sdk();
     FB.auth().onAuthStateChanged(async u => {
       USER = u; paint();
       if (!u) { try { rawDel.call(LS, ON) } catch (_) { } return }
       try { rawSet.call(LS, ON, "1") } catch (_) { }
+      memberPing(u); checkAdmin();
       const changed = await pull(true);
       /* 계정의 기록을 받았으면 화면을 한 번 새로 그려요 */
       if (changed) { let r = 0; try { r = +sessionStorage.getItem("acctReload") || 0 } catch (_) { } if (Date.now() - r > 15000) { try { sessionStorage.setItem("acctReload", String(Date.now())) } catch (_) { } location.reload() } }
     });
+  })().catch(e => { started = null; throw e })) }
+  /* 회원현황용: 이름·이메일·가입일·마지막 접속만 적어요 (관리자만 읽을 수 있어요). 하루 한 번 */
+  async function memberPing(u) {
+    const day = new Date().toISOString().slice(0, 10), k = "__memberPing:" + u.uid;
+    try { if (rawGet(k) === day) return } catch (_) { }
+    try {
+      await DB.collection("members").doc(u.uid).set({ n: u.displayName || "", e: u.email || "", p: u.photoURL || "", c: Date.parse(u.metadata.creationTime) || Date.now(), l: Date.now(), v: FB.firestore.FieldValue.increment(1) }, { merge: true });
+      rawSet.call(LS, k, day);
+    } catch (_) { }
   }
+  /* 관리자인지: 회원 명단을 읽을 수 있으면 관리자예요 (관리자 이메일은 Firebase 규칙에만 있어요) */
+  let ADMIN = false;
+  async function checkAdmin() { try { await DB.collection("members").limit(1).get(); ADMIN = true } catch (_) { ADMIN = false } paint() }
   /* 다른 기기에서 바뀐 기록: 이 화면으로 돌아오면 받아서 알려 줘요 */
   document.addEventListener("visibilitychange", async () => { if (document.visibilityState !== "visible" || !USER || Date.now() - lastSync < 20000) return; if (await pull()) toast("다른 기기의 기록을 받았어요 · 눌러서 새로 보기", 6000, () => location.reload()) });
   addEventListener("pagehide", () => { if (USER && dirty.size) push() });
@@ -137,9 +152,9 @@
       ? `<div class="me">${USER.photoURL ? `<img src="${esc(USER.photoURL)}" alt="" referrerpolicy="no-referrer">` : ""}<div><b>${esc(USER.displayName || "로그인됨")}</b><br><small>${esc(USER.email || "")}</small></div></div>
         <p>☁️ 감사일기·가까워톡·성경 읽기·묵상·작정기도·필사 같은 개인 기록이 이 구글 계정에 저장돼요.<br>마지막 저장: ${ago(lastSync)}</p>
         <div style="display:flex;gap:8px"><button data-a="sync" style="flex:1">🔄 지금 맞추기</button><button data-a="out">로그아웃</button></div>
-        <button data-a="wipe" style="width:100%;margin-top:8px;font-size:13.5px;background:#fff4f0">🧹 로그아웃하고 이 기기에서 내 기록 지우기<br><small style="font-family:inherit;opacity:.75">교회·학교 공용 컴퓨터라면 눌러 주세요</small></button>`
+        <button data-a="wipe" style="width:100%;margin-top:8px;font-size:13.5px;background:#fff4f0">🧹 로그아웃하고 이 기기에서 내 기록 지우기<br><small style="font-family:inherit;opacity:.75">교회·학교 공용 컴퓨터라면 눌러 주세요</small></button>${ADMIN ? `<a href="${ROOT}admin/" style="display:block;margin-top:8px;text-align:center;font:15px Jua,sans-serif;color:#fff;background:#2f6fb0;border:2px solid #3b2f2a;border-radius:12px;padding:8px;text-decoration:none">📊 회원현황 보기 (관리자)</a>` : ""}`
       : `<h4>👤 로그인 (선택)</h4><p>구글 계정으로 로그인하면 감사일기·가까워톡·성경 읽기·묵상 같은 <b>개인 기록이 계정에 저장</b>돼요. 휴대폰·노트북·다른 브라우저 어디서 열어도 같은 기록을 이어서 볼 수 있어요.<br>로그인하지 않아도 지금처럼 모두 쓸 수 있어요.</p>
-        <p style="font-size:12.5px;background:#f3efe6;border-radius:10px;padding:7px 9px">🔒 저장된 기록은 로그인한 본인만 읽고 쓸 수 있어요. 사이트 관리자는 기록을 열어 보지 않아요. 죄 고백에 적은 글은 계정에도 저장되지 않아요.</p>
+        <p style="font-size:12.5px;background:#f3efe6;border-radius:10px;padding:7px 9px">🔒 저장된 기록은 로그인한 본인만 읽고 쓸 수 있어요. 사이트 관리자는 기록을 열어 보지 않고, 가입 현황(이름·이메일·가입일·마지막 접속일)만 확인해요. 죄 고백에 적은 글은 계정에도 저장되지 않아요.</p>
         <button class="g" data-a="in">${G} Google 계정으로 로그인</button>`);
     p.querySelector(".x").onclick = () => p.remove();
     p.querySelectorAll("[data-a]").forEach(x => x.onclick = async () => { const a = x.dataset.a;
@@ -157,5 +172,7 @@
   if (rawGet(ON)) start().catch(() => { });
   /* 리다이렉트 로그인에서 돌아온 경우 */
   else { let rd = false; try { rd = !!sessionStorage.getItem("acctRedirect") } catch (_) { } if (rd) { try { sessionStorage.removeItem("acctRedirect") } catch (_) { } start().catch(() => { }) } }
-  window.__acct = { login, logout, pull, push, isSync, state: () => ({ user: USER && USER.email, lastSync, dirty: [...dirty] }) };
+  /* 로그인 상태가 바뀔 때마다 알려 줘요 (회원현황 화면이 써요) */
+  const ready = async cb => { await start(); FB.auth().onAuthStateChanged(cb) };
+  window.__acct = { ready, login, logout, pull, push, isSync, state: () => ({ user: USER && USER.email, lastSync, dirty: [...dirty] }) };
 })();
