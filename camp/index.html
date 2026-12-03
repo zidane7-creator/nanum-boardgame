@@ -159,7 +159,7 @@ select.pm{font-size:12px;padding:1px 3px;margin-top:3px;width:100%}
 .chip[data-pid]{cursor:pointer}
 table.pinfo th{width:96px;background:var(--soft);position:static}
 .snk{display:flex;flex-direction:column;gap:4px}.snk label{gap:6px}
-.wrap.wide{max-width:none}
+.wrap.wide{max-width:none}.wrap.wide2{max-width:1480px}
 .ptw{border:1.5px solid var(--line);border-radius:12px;background:#fff;max-height:calc(100vh - 150px);min-height:220px;overflow:auto;overscroll-behavior:contain}
 table.ptab thead th{position:sticky;top:0;z-index:5;background:var(--soft);box-shadow:0 1.5px 0 var(--line)}
 table.ptab thead th.s0,table.ptab thead th.s1,table.ptab thead th.s1b,table.ptab thead th.s2{z-index:7}
@@ -198,7 +198,7 @@ table.tt td.mg .ttc{min-height:100%;align-items:center}
 .ttb button{font-size:11px;padding:0 6px;background:#fff}
 table.tt td:hover .ttb,table.tt td:focus-within .ttb{display:flex}
 /* supplies */
-.steps{display:flex;flex-wrap:wrap;gap:2px}
+.steps{display:flex;flex-wrap:nowrap;gap:2px}.steps button{white-space:nowrap;flex:none}
 .steps button{font-size:12px;padding:1px 6px;border-radius:7px;background:#fff;border-color:#cdbda6;color:var(--muted)}
 .steps button.past{background:#e7f5ea;border-color:#9ccfa9;color:#226b37}
 .steps button.cur{background:var(--green);border-color:#2c7440;color:#fff}
@@ -330,7 +330,7 @@ let R=null,TAB='staff';const SUB={dir:'in',folder:'',min:null,ledEdit:null};
 let saveT;function save(){clearTimeout(saveT);const s=$('#sync');if(s)s.textContent='저장 중…';saveT=setTimeout(async()=>{try{R.updated=Date.now();await idb.put('camps',R.id,R);if(R.shareId)campPush();const s=$('#sync');if(s)s.textContent='✔ 이 기기에 저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}catch(e){toast('저장하지 못했어요: '+(e&&e.message||e))}},250)}
 addEventListener('pagehide',()=>{if(R&&saveT){clearTimeout(saveT);try{idb.put('camps',R.id,R)}catch(e){}}});
 
-const METHODS={'온라인':['구입필요','구입완료','배송완료','준비완료'],'오프라인':['구입필요','구입완료','준비완료'],'챙기기':['준비필요','준비완료'],'제작':['준비전','시안제작완료','발주완료','배송완료','준비완료'],'만들기':['준비전','재료구입','제작완료','준비완료'],'인쇄':['준비전','작성완료','인쇄완료','준비완료']};
+const METHODS={'온라인':['구입필요','구입완료','배송완료','준비완료'],'오프라인':['구입필요','구입완료','준비완료'],'챙기기':['준비필요','준비완료'],'맡기기':['준비전','시안제작완료','발주완료','배송완료','준비완료'],'만들기':['준비전','재료구입','제작완료','준비완료'],'인쇄':['준비전','작성완료','인쇄완료','준비완료']};
 const SPK_ST=['후보','연락 예정','연락함','답변 대기','수락','확정','거절'];
 function fill(R){
   const d=(k,v)=>{if(R[k]==null)R[k]=v};
@@ -433,7 +433,7 @@ const TABS=[['people','🙋 참석인원'],['staff','👥 준비인원'],['prais
 function render(){
   const ae=document.activeElement,key=ae&&(ae.dataset&&ae.dataset.o!=null?'o:'+ae.dataset.o+'|'+ae.dataset.k:ae.id?'#'+ae.id:null),selS=ae&&ae.selectionStart,keep={};
   $$('[data-keep]').forEach(e=>keep[e.dataset.keep]=[e.scrollLeft,e.scrollTop]);
-  const app=$('#app');app.classList.toggle('wide',!!R&&['people','speaker','program','spaces'].includes(TAB));
+  const app=$('#app');app.classList.toggle('wide',!!R&&['people','speaker','program','spaces'].includes(TAB));app.classList.toggle('wide2',!!R&&TAB==='sup');
   if(!R){app.innerHTML=vHome();return}
   const dd=R.start?diffD(todayStr(),R.start):null;
   if(TAB==='cars'||TAB==='people'){let n=0;while(n<3&&syncCars())n++;if(n)save()}
@@ -713,7 +713,7 @@ function vConfirm(){const n=confList().filter(([k])=>R.conf[k].ok).length,days=(
   <div class="kv" style="margin-top:8px">${confList().map(row).join('')}</div></div>`}
 
 /* ---------- 준비물 ---------- */
-function vSup(){const L=R.sup,f=SUB.supF||'all',td=todayStr(),cands=prepList().length?prepList():R.people;
+function vSup(){R.sup.forEach(s=>{if(s.method==='제작')s.method='맡기기'});/* 예전 이름 '제작'은 '맡기기'로 */const L=R.sup,f=SUB.supF||'all',td=todayStr(),cands=prepList().length?prepList():R.people;
   const fin=s=>s.method&&(+s.stage||0)>=METHODS[s.method].length-1;
   const done=L.filter(fin).length;
   const rows=L.filter(s=>f==='all'||(f==='todo'?!fin(s):f==='done'?fin(s):s.method===f));
@@ -721,17 +721,17 @@ function vSup(){const L=R.sup,f=SUB.supF||'all',td=todayStr(),cands=prepList().l
    <a class="btn" href="../image/" target="_blank">🏷️ 명찰 시안 만들기 ↗</a><a class="btn" href="../image/" target="_blank">🎌 현수막 시안 만들기 ↗</a><a class="btn" href="../tshirt/" target="_blank">👕 단체티 만들기 ↗</a><button class="pri" data-act="supAdd">+ 준비물</button></div>
    <div class="prog" style="margin:8px 0"><i style="width:${L.length?done/L.length*100:0}%"></i></div>
    <div class="row">${[['all','전체'],['todo','준비 중'],['done','준비완료'],...Object.keys(METHODS).map(m=>[m,m])].map(([k,l])=>`<span class="chip tog ${f===k?'on':''}" data-act="supF" data-v="${k}">${l}</span>`).join('')}</div>
-  ${rows.length?`<div class="hs" style="margin-top:8px"><table class="t"><tr><th style="min-width:130px">준비물</th><th>수량</th><th>준비방법</th><th style="min-width:250px">준비도 (단계를 눌러 체크)</th><th>언제까지</th><th>담당</th><th style="min-width:120px">둔 곳</th><th>메모</th><th></th></tr>
+  ${rows.length?`<div class="hs" style="margin-top:8px"><table class="t"><tr><th style="min-width:130px">준비물</th><th>수량</th><th>준비방법</th><th>준비도 (단계를 눌러 체크)</th><th>언제까지</th><th>담당</th><th style="min-width:120px">둔 곳</th><th>메모</th><th></th></tr>
    ${rows.map(s=>{const k='sup#'+s.id,st=s.method?METHODS[s.method]:[],cur=+s.stage||0,late=s.due&&s.due<td&&!fin(s),dd=s.due?diffD(td,s.due):null;
-    return `<tr class="${late?'late':''}"><td>${inp(k,'name',{ph:'예) 명찰',rr:1})}${/명찰/.test(s.name||'')?'<a class="hint" href="../image/" target="_blank">🏷️ 명찰 시안 ↗</a>':''}${/현수막/.test(s.name||'')?'<a class="hint" href="../image/" target="_blank">🎌 현수막 시안 ↗</a>':''}</td><td>${inp(k,'qty',{st:'width:60px'})}</td><td>${sel(k,'method',Object.keys(METHODS),{rr:1,blank:'— 선택 —'})}</td>
+    return `<tr class="${late?'late':''}"><td>${inp(k,'name',{ph:'예) 명찰',rr:1})}${/명찰/.test(s.name||'')?'<a class="hint" href="../image/" target="_blank">🏷️ 명찰 시안 ↗</a>':''}${/현수막/.test(s.name||'')?'<a class="hint" href="../image/" target="_blank">🎌 현수막 시안 ↗</a>':''}</td><td>${inp(k,'qty',{st:'width:60px'})}</td><td>${sel(k,'method',Object.keys(METHODS),{rr:1,blank:'— 선택 —',st:'width:auto;min-width:118px;max-width:none'})}</td>
     <td>${st.length?`<div class="steps">${st.map((x,i)=>`<button data-act="stage" data-v="${s.id}" data-n="${i}" class="${i<cur?'past':i===cur?'cur':''} ${i===st.length-1?'fin':''}">${i<=cur&&i?'✔ ':''}${x}</button>`).join('')}</div>`:'<span class="hint">준비방법을 고르세요</span>'}</td>
     <td>${inp(k,'due',{type:'date',rr:1})}${dd!=null&&!fin(s)?`<div class="hint" style="${late?'color:#b5361f':''}">${dd>0?'D-'+dd:dd===0?'오늘까지':Math.abs(dd)+'일 지남'}</div>`:''}</td>
-    <td>${sel(k,'owner',peopleOpts(cands,'—'),{st:'min-width:90px'})}</td><td>${fin(s)?inp(k,'place',{ph:'예) 교육관 창고'}):'<span class="hint">준비완료 후 적어요</span>'}</td><td>${inp(k,'memo')}</td><td><button class="x" data-act="del" data-c="sup" data-v="${s.id}">🗑</button></td></tr>`}).join('')}</table></div>`:'<div class="empty" style="margin-top:8px">준비물이 없어요</div>'}
-  <p class="hint">준비방법별 단계 — 온라인: 구입필요→구입완료→배송완료→준비완료 · 오프라인: 구입필요→구입완료→준비완료 · 챙기기: 준비필요→준비완료 · 제작: 준비전→시안제작완료→발주완료→배송완료→준비완료 · 만들기: 준비전→재료구입→제작완료→준비완료 · 인쇄: 준비전→작성완료→인쇄완료→준비완료</p></div>`}
+    <td>${sel(k,'owner',peopleOpts(cands,'—'),{st:'width:auto;min-width:150px;max-width:none'})}</td><td>${fin(s)?inp(k,'place',{ph:'예) 교육관 창고'}):'<span class="hint">준비완료 후 적어요</span>'}</td><td>${inp(k,'memo')}</td><td><button class="x" data-act="del" data-c="sup" data-v="${s.id}">🗑</button></td></tr>`}).join('')}</table></div>`:'<div class="empty" style="margin-top:8px">준비물이 없어요</div>'}
+  <p class="hint">준비방법별 단계 — 온라인: 구입필요→구입완료→배송완료→준비완료 · 오프라인: 구입필요→구입완료→준비완료 · 챙기기: 준비필요→준비완료 · 맡기기: 준비전→시안제작완료→발주완료→배송완료→준비완료 · 만들기: 준비전→재료구입→제작완료→준비완료 · 인쇄: 준비전→작성완료→인쇄완료→준비완료</p></div>`}
 
 /* ---------- 체크리스트 ---------- */
 const chkCands=()=>prepList().length?prepList():R.people;
-function supState(id){const s=R.sup.find(x=>x.id===id);if(!s)return'';const st=s.method?METHODS[s.method]:null,fin=st&&(+s.stage||0)>=st.length-1;return ` <span class="badge ${fin?'b-ok':'b-no'}">${st?st[+s.stage||0]:'준비방법 미정'}</span>${s.place?` <span class="hint">📍${esc(s.place)}</span>`:''}`}
+function supState(id){const s=R.sup.find(x=>x.id===id);if(!s)return'';if(s.method==='제작')s.method='맡기기';const st=s.method?METHODS[s.method]:null,fin=st&&(+s.stage||0)>=st.length-1;return ` <span class="badge ${fin?'b-ok':'b-no'}">${st?st[+s.stage||0]:'준비방법 미정'}</span>${s.place?` <span class="hint">📍${esc(s.place)}</span>`:''}`}
 function vChk(){const L=R.chk,ORD=['출발 전','장소 도착','예배·집회','식사·간식','안전','정리'],cats=[...new Set(L.map(x=>x.cat||'기타'))].sort((a,b)=>{const i=ORD.indexOf(a),j=ORD.indexOf(b);return(i<0?99:i)-(j<0?99:j)}),done=L.filter(x=>x.done).length;
   return `<datalist id="chkCats">${[...new Set([...cats,'출발 전','장소 도착','예배·집회','식사·간식','안전','정리'])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <div class="card"><div class="row"><h2 style="margin:0">☑️ 체크리스트</h2><span class="badge ${done===L.length&&L.length?'b-ok':'b-mid'}">${done}/${L.length}</span><span class="sp"></span><button data-act="chkSup" title="준비물 전체를 ‘출발 전’ 분류로 가져와요">📦 준비물 모두 가져오기 (출발 전)</button><button data-act="chkReset">체크 모두 풀기</button></div>
