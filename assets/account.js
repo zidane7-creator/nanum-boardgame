@@ -168,6 +168,33 @@
     const b = document.createElement("button"); b.type = "button"; b.id = "acctBtn"; b.onclick = openPop; nav.insertBefore(b, nav.firstChild); paint(); return true;
   }
   if (!mount()) { const iv = setInterval(() => { if (mount()) clearInterval(iv) }, 200); setTimeout(() => clearInterval(iv), 10000) }
+  /* 처음 온 사람에게 오른쪽 위에서 구글 로그인을 권해요 (나중에: 7일 뒤 다시 · 다시 보지 않기: 그만) */
+  const NUDGE = "__acctNudge";
+  function nudge() {
+    if (USER || rawGet(ON) || inApp() || document.getElementById("acctNudge")) return;
+    const n = rawGet(NUDGE); if (n === "never" || (n && Date.now() - (+n || 0) < 7 * 864e5)) return;
+    if (/\/admin\/?$/.test(location.pathname)) return;
+    sdk().catch(() => { });   /* 누르자마자 로그인 창이 열리도록 미리 불러 둬요 */
+    const c = document.createElement("div"); c.id = "acctNudge";
+    c.innerHTML = `<button class="x" aria-label="닫기">✕</button><div class="hd">${G}<b>Google 계정으로 로그인할까요?</b></div>
+      <p>감사일기·가까워톡·성경 읽기 같은 기록이 내 계정에 저장돼서, 휴대폰·노트북 어디서든 이어서 볼 수 있어요. 로그인하지 않아도 모두 쓸 수 있어요.</p>
+      <button class="go">Google 계정으로 계속하기</button><div class="ft"><button data-n="later">나중에</button><button data-n="never">다시 보지 않기</button></div>`;
+    document.body.appendChild(c); requestAnimationFrame(() => c.classList.add("on"));
+    const close = v => { try { rawSet.call(LS, NUDGE, v) } catch (_) { } c.classList.remove("on"); setTimeout(() => c.remove(), 300) };
+    c.querySelector(".x").onclick = () => close(String(Date.now()));
+    c.querySelector('[data-n="later"]').onclick = () => close(String(Date.now()));
+    c.querySelector('[data-n="never"]').onclick = () => close("never");
+    c.querySelector(".go").onclick = () => { c.remove(); login() };
+  }
+  const nst = document.createElement("style"); nst.textContent = `#acctNudge{position:fixed;right:12px;top:calc(58px + env(safe-area-inset-top,0px));z-index:9150;width:min(330px,calc(100vw - 24px));background:#fff;border:2.5px solid #3b2f2a;border-radius:18px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:14px 14px 10px;font:14px/1.55 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#3b2f2a;opacity:0;transform:translateY(-10px);transition:opacity .3s,transform .3s}
+#acctNudge.on{opacity:1;transform:none}
+#acctNudge .hd{display:flex;align-items:center;gap:8px;margin-right:22px}#acctNudge .hd b{font:17px "Jua",sans-serif;font-weight:400}
+#acctNudge p{margin:8px 0 10px;color:#6b5a4c;font-size:13.5px;word-break:keep-all}
+#acctNudge .go{width:100%;font:16px "Jua",sans-serif;border:2px solid #3b2f2a;border-radius:12px;padding:9px;background:#2f6fb0;color:#fff;cursor:pointer;box-shadow:0 3px 0 #3b2f2a}
+#acctNudge .ft{display:flex;justify-content:space-between;margin-top:8px}#acctNudge .ft button{border:0;background:none;color:#8a7a6a;font-size:13px;cursor:pointer;padding:4px 2px}
+#acctNudge .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:17px;cursor:pointer;color:#8a7a6a}`;
+  document.head.appendChild(nst);
+  setTimeout(nudge, 1800);
   /* 전에 로그인했던 기기면 조용히 이어서 연결해요 */
   if (rawGet(ON)) start().catch(() => { });
   /* 리다이렉트 로그인에서 돌아온 경우 */
