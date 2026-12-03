@@ -330,7 +330,7 @@ let R=null,TAB='staff';const SUB={dir:'in',folder:'',min:null,ledEdit:null};
 let saveT;function save(){clearTimeout(saveT);const s=$('#sync');if(s)s.textContent='저장 중…';saveT=setTimeout(async()=>{try{R.updated=Date.now();await idb.put('camps',R.id,R);if(R.shareId)campPush();const s=$('#sync');if(s)s.textContent='✔ 이 기기에 저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}catch(e){toast('저장하지 못했어요: '+(e&&e.message||e))}},250)}
 addEventListener('pagehide',()=>{if(R&&saveT){clearTimeout(saveT);try{idb.put('camps',R.id,R)}catch(e){}}});
 
-const METHODS={'온라인':['구입필요','구입완료','배송완료','준비완료'],'오프라인':['구입필요','구입완료','준비완료'],'챙기기':['준비필요','준비완료'],'제작':['준비전','시안제작완료','발주완료','배송완료','준비완료'],'인쇄':['준비전','작성완료','인쇄완료','준비완료']};
+const METHODS={'온라인':['구입필요','구입완료','배송완료','준비완료'],'오프라인':['구입필요','구입완료','준비완료'],'챙기기':['준비필요','준비완료'],'제작':['준비전','시안제작완료','발주완료','배송완료','준비완료'],'만들기':['준비전','재료구입','제작완료','준비완료'],'인쇄':['준비전','작성완료','인쇄완료','준비완료']};
 const SPK_ST=['후보','연락 예정','연락함','답변 대기','수락','확정','거절'];
 function fill(R){
   const d=(k,v)=>{if(R[k]==null)R[k]=v};
@@ -727,7 +727,7 @@ function vSup(){const L=R.sup,f=SUB.supF||'all',td=todayStr(),cands=prepList().l
     <td>${st.length?`<div class="steps">${st.map((x,i)=>`<button data-act="stage" data-v="${s.id}" data-n="${i}" class="${i<cur?'past':i===cur?'cur':''} ${i===st.length-1?'fin':''}">${i<=cur&&i?'✔ ':''}${x}</button>`).join('')}</div>`:'<span class="hint">준비방법을 고르세요</span>'}</td>
     <td>${inp(k,'due',{type:'date',rr:1})}${dd!=null&&!fin(s)?`<div class="hint" style="${late?'color:#b5361f':''}">${dd>0?'D-'+dd:dd===0?'오늘까지':Math.abs(dd)+'일 지남'}</div>`:''}</td>
     <td>${sel(k,'owner',peopleOpts(cands,'—'),{st:'min-width:90px'})}</td><td>${fin(s)?inp(k,'place',{ph:'예) 교육관 창고'}):'<span class="hint">준비완료 후 적어요</span>'}</td><td>${inp(k,'memo')}</td><td><button class="x" data-act="del" data-c="sup" data-v="${s.id}">🗑</button></td></tr>`}).join('')}</table></div>`:'<div class="empty" style="margin-top:8px">준비물이 없어요</div>'}
-  <p class="hint">준비방법별 단계 — 온라인: 구입필요→구입완료→배송완료→준비완료 · 오프라인: 구입필요→구입완료→준비완료 · 챙기기: 준비필요→준비완료 · 제작: 준비전→시안제작완료→발주완료→배송완료→준비완료 · 인쇄: 준비전→작성완료→인쇄완료→준비완료</p></div>`}
+  <p class="hint">준비방법별 단계 — 온라인: 구입필요→구입완료→배송완료→준비완료 · 오프라인: 구입필요→구입완료→준비완료 · 챙기기: 준비필요→준비완료 · 제작: 준비전→시안제작완료→발주완료→배송완료→준비완료 · 만들기: 준비전→재료구입→제작완료→준비완료 · 인쇄: 준비전→작성완료→인쇄완료→준비완료</p></div>`}
 
 /* ---------- 체크리스트 ---------- */
 const chkCands=()=>prepList().length?prepList():R.people;
