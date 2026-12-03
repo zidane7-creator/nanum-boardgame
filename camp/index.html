@@ -1293,13 +1293,13 @@ function apDialog(){const A=R.apply||{};const user=apAcct();
   if(!user){const m=modal(`<h3 style="margin:0 0 8px">📝 참석 신청서</h3><p style="margin:0 0 10px;line-height:1.6">신청서 링크를 보내면, 사람들이 휴대폰으로 신청서를 써서 낸 내용이 <b>참석인원에 저절로 들어와요</b>.<br>신청 내용은 신청서를 만든 사람만 받을 수 있어서, 먼저 <b>구글 계정으로 로그인</b>해 주세요.</p><div class="row"><button class="pri" id="apIn">Google 계정으로 로그인</button><button data-close>닫기</button></div>`);
     m.querySelector('#apIn').onclick=async()=>{m.remove();if(window.__acct){await window.__acct.login();setTimeout(()=>{if(apAcct())apDialog()},1200)}};return}
   const f=A.fields||{gender:1,age:1,org:1,cell:1,ins:1,full:1,move:1,memo:1},url=A.box?apUrl(A.box):'';
-  let qr='';if(url&&window.qrcode){try{const q=qrcode(0,'M');q.addData(url);q.make();qr=q.createSvgTag(4,2)}catch(_){}}
+  let qr='';if(url&&window.qrcode){try{const q=qrcode(0,'M');q.addData(url);q.make();qr=q.createSvgTag(4,2).replace('<svg ','<svg style="width:100%;height:auto;display:block" ')}catch(_){}}
   const m=modal(`<h3 style="margin:0 0 6px">📝 참석 신청서</h3>
     <p class="hint" style="margin:0 0 10px">링크를 받은 사람이 신청서를 쓰면 참석인원에 저절로 들어와요. (이 수련회를 연 화면에서 받아요. 같은 이름+핸드폰이면 새로 넣지 않고 고쳐요)</p>
-    ${A.box?`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="width:120px">${qr}</div><div style="flex:1;min-width:200px"><input readonly value="${esc(url)}" style="width:100%" onclick="this.select()"><div class="row" style="margin-top:6px"><button class="sm" id="apCp">🔗 링크 복사</button><a class="btn sm" href="${esc(url)}" target="_blank">👀 신청서 보기 ↗</a></div>
+    ${A.box?`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="width:120px;flex:none">${qr}</div><div style="flex:1;min-width:200px"><input readonly value="${esc(url)}" style="width:100%" onclick="this.select()"><div class="row" style="margin-top:6px"><button class="sm" id="apCp">🔗 링크 복사</button><a class="btn sm" href="${esc(url)}" target="_blank">👀 신청서 보기 ↗</a></div>
       <div style="margin-top:8px"><label class="paid ${A.open?'on':''}" style="font-size:15px"><input type="checkbox" id="apOpen" ${A.open?'checked':''}> ${A.open?'✅ 신청 받는 중':'⏸ 신청 마감 (받지 않음)'}</label></div><div class="hint">지금까지 신청서로 들어온 사람: ${A.count||0}명</div></div></div>`:''}
     <b>신청서에 물어볼 것</b> <span class="hint">(이름·핸드폰 번호는 늘 물어봐요)</span>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px;margin:6px 0 10px">${APF.map(([k,l])=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-apf="${k}" ${f[k]?'checked':''}> ${l}</label>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px;margin:6px 0 10px">${APF.map(([k,l])=>`<label style="display:flex;gap:6px;align-items:center;line-height:1.35"><input type="checkbox" style="flex:none;margin:0" data-apf="${k}" ${f[k]?'checked':''}> ${l}</label>`).join('')}</div>
     <b>안내 글</b> <span class="hint">(신청서 맨 위에 보여요)</span>
     <textarea id="apNote" rows="4" style="width:100%;margin-top:4px" placeholder="예) 겨울수련회 참석 신청을 받아요. 회비는 5만원, 12/20까지 신청해 주세요.">${esc(A.note||'')}</textarea>
     <p class="hint">${(R.cfg.cells||[]).length?'셀 이름은 [설정·백업]의 셀 목록에서 고르게 해요.':'셀 이름은 [설정·백업]에서 셀 목록을 적어 두면 고르게 할 수 있어요.'} 일차·날짜는 수련회 날짜에 맞춰져요. 풀참으로 신청하면 [풀참 기준] 시각·이동방법이 들어가요.</p>
