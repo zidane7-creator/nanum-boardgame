@@ -173,7 +173,7 @@
   function nudge() {
     if (USER || rawGet(ON) || inApp() || document.getElementById("acctNudge")) return;
     const n = rawGet(NUDGE); if (n === "never" || (n && Date.now() - (+n || 0) < 7 * 864e5)) return;
-    if (/\/admin\/?$/.test(location.pathname)) return;
+    if (/\/(admin|camp\/apply)\/?$/.test(location.pathname)) return;
     sdk().catch(() => { });   /* 누르자마자 로그인 창이 열리도록 미리 불러 둬요 */
     const c = document.createElement("div"); c.id = "acctNudge";
     c.innerHTML = `<button class="x" aria-label="닫기">✕</button><div class="hd">${G}<b>Google 계정으로 로그인할까요?</b></div>

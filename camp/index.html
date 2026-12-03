@@ -290,6 +290,7 @@ table.tl tr.has td.tm{background:#fff1cc;color:var(--ink);font-weight:700}
 @media (max-width:640px){.kv{grid-template-columns:1fr}.glab{width:110px}.head h1{font-size:21px}.pool{top:56px}}
 @media print{.top,.tabs,.no-print,#siteGuideBtn,#homeFab{display:none!important}body{background:#fff}.card{border:0}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
 </head><body>
 <div class="top"><a href="../">← 목장</a><span class="ttl">⛺ 수련회 준비 패키지</span></div>
 <div class="wrap" id="app"><div class="empty">불러오는 중…</div></div>
@@ -866,10 +867,10 @@ function fmtPhone(v){const d=String(v||'').replace(/\D/g,'');if(!d)return String
   if(d.length===8&&/^1[5-9]/.test(d))return d.slice(0,4)+'-'+d.slice(4);
   if(d.length<=3)return d;if(d.length<=7)return d.slice(0,3)+'-'+d.slice(3);if(d.length<=10)return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7,11)}
 function vPeople(){const L=R.people,PV=peopleView(),m=L.filter(p=>p.gender==='남').length,f=L.filter(p=>p.gender==='여').length;
-  return `${vFee()}${vFullStd()}<div class="card"><div class="row"><h2 style="margin:0">🙋 참석인원 (${L.length})</h2><span class="sp"></span><input id="pq" placeholder="🔍 이름·소속 찾기" style="width:150px"><button data-act="xls">📊 엑셀·CSV 불러오기</button><button data-act="pExport">⬇️ CSV 내보내기</button><button class="pri" data-act="pAdd">+ 한 명 추가</button></div>
+  return `${vFee()}${vFullStd()}<div class="card"><div class="row"><h2 style="margin:0">🙋 참석인원 (${L.length})</h2><span class="sp"></span><input id="pq" placeholder="🔍 이름·소속 찾기" style="width:150px"><button data-act="apply" style="background:#fff1cc">📝 참석 신청서${R.apply&&R.apply.box?(R.apply.open?' · 받는 중':' · 마감'):''}</button><button data-act="xls">📊 엑셀·CSV 불러오기</button><button data-act="pExport">⬇️ CSV 내보내기</button><button class="pri" data-act="pAdd">+ 한 명 추가</button></div>
   <div class="row hint" style="margin:6px 0">남 ${m} · 여 ${f} · 보험 미가입 ${L.filter(p=>p.ins!=='가입').length} · 사역자 ${L.filter(p=>p.prep==='min').length} · 준비인원 ${L.filter(p=>p.prep==='staff').length} · 찬양팀 ${L.filter(p=>p.praise).length}</div>
   ${L.length?pTools():''}${L.length?`<div class="row" style="margin:4px 0;gap:4px"><span class="chip tog ${SUB.pFit!==false?'on':''}" data-act="pFit" data-v="1">🔍 한눈에 보기 (화면에 맞춤)</span><span class="chip tog ${SUB.pFit===false?'on':''}" data-act="pFit" data-v="0">원래 크기</span><span class="hint" id="pFitInfo"></span></div>`:''}${PV.length!==L.length?`<div class="badge b-mid" style="margin:6px 0;font-size:14px">🔎 ${L.length}명 중 ${PV.length}명 보는 중</div>`:''}
-  <p class="hint" style="margin:0 0 6px">구글폼·네이버폼 응답을 엑셀(.xlsx)이나 CSV로 받아서 ‘📊 엑셀·CSV 불러오기’로 올리면 한 번에 추가돼요. 오른쪽 <b>구분</b>에서 사역자·준비인원을, <b>찬양팀</b> 칸으로 찬양팀을 지정해요.</p>
+  <p class="hint" style="margin:0 0 6px"><b>📝 참석 신청서</b> 링크를 보내면 신청한 사람이 저절로 들어와요. 구글폼·네이버폼 응답을 엑셀(.xlsx)이나 CSV로 받아서 ‘📊 엑셀·CSV 불러오기’로 올리면 한 번에 추가돼요. 오른쪽 <b>구분</b>에서 사역자·준비인원을, <b>찬양팀</b> 칸으로 찬양팀을 지정해요.</p>
   ${L.length?`<datalist id="cellList">${(R.cfg.cells||[]).map(c=>`<option value="${esc(c)}">`).join('')}</datalist><div class="hs ptw" data-keep="people"><table class="t ptab" id="ptbl"><thead><tr><th class="s0">#</th>${th('full','풀참','s1 ck')}${th('advance','선발대','s1b ck')}${th('name','이름','s2')}${th('gender','성별')}${th('age','나이')}${th('org','소속')}${th('cell','셀이름')}${th('phone','핸드폰번호')}${th('ins','보험','ck')}
    <th>${sortSpan('in','들어올 때')} · ${sortSpan('inMove','이동방법')} <span class="hint">(→출발장소)</span></th><th>${sortSpan('out','나갈 때')} · ${sortSpan('outMove','이동방법')} <span class="hint">(→도착장소)</span></th>${th('prep','구분')}${th('role','직책')}${th('praise','찬양팀','ck')}${th('fee','회비')}${th('paid','입금확인')}<th></th></tr></thead><tbody>
   ${PV.length?'':'<tr><td colspan="17"><div class="empty">조건에 맞는 사람이 없어요</div></td></tr>'}${PV.map((p,i)=>{const k='people#'+p.id,fe=feeOf(p),bk=feeBooked(p.id);return `<tr class="${SUB.pHi===p.id?'phi':''}" id="prow-${p.id}" data-s="${esc((p.name||'')+' '+(p.org||'')+' '+(p.phone||''))}"><td class="s0 hint">${i+1}</td>
@@ -1178,6 +1179,7 @@ const ACT={
   pAdd:()=>{const p={id:uid(),name:''};R.people.unshift(p);save();render();setTimeout(()=>{const el=$(`[data-o="people#${p.id}"][data-k="name"]`);if(el)el.focus()},30)},
   pDel:t=>{const p=P(t.dataset.v);if(p.name&&!confirm(`${p.name}님을 참석인원에서 지울까요? 차량·조·방 배정과 담당에서도 빠져요.`))return;purge(p.id);save();render()},
   xls:()=>{$('#xlsUp').value='';$('#xlsUp').click()},
+  apply:()=>apDialog(),
   pExport:()=>{const H=['풀참여부','선발대',...PF.map(x=>x[1]),'들어올 때 이동','출발장소','나갈 때 이동','도착장소','구분','직책','맡은 역할','찬양팀','찬양 파트','회비','입금확인','입금방법'];const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
     const rows=R.people.map(p=>[p.full||'',p.advance?'O':'',...PF.map(([k])=>k==='inT'?whenText(p,'in'):k==='outT'?whenText(p,'out'):p[k]||''),p.inMove||'',p.inPlace||'',p.outMove||'',p.outPlace||'',p.prep==='min'?'사역자':p.prep==='staff'?'준비인원':'',p.role||'',p.duty||'',p.praise?'O':'',(p.parts||[]).join('/'),feeOf(p).amt??'',p.paid?'O':'',p.paid?p.payMethod||'':'']);
     dl(new Blob(['﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}),R.name+'_참석인원.csv')},
@@ -1259,6 +1261,62 @@ async function importXls(file){try{await loadXLSX()}catch(e){toast('엑셀 도�
       if(ex){for(const k in o)if(o[k])ex[k]=o[k];upd++}else{R.people.push({id:uid(),...o});add++}});
     save();m.remove();render();toast(`${add}명 추가${upd?`, ${upd}명 갱신`:''}했어요`)}}
 
+/* 📝 참석 신청서: 링크를 받은 사람이 신청서를 쓰면 참석인원에 저절로 들어와요.
+   신청서 상자(applies/{상자})는 만든 사람(구글 로그인)만 읽을 수 있고, 신청자는 쓰기만 할 수 있어요. */
+const APF=[['gender','성별'],['age','나이'],['org','소속'],['cell','셀 이름'],['ins','여행자 보험 가입'],['full','참석 일정 (풀참·부분참, 부분참이면 들어올·나갈 때)'],['move','이동방법 (본대버스·자차·출발/도착 장소)'],['memo','하고 싶은 말·요청사항']];
+const apUrl=b=>new URL('apply/?b='+b,location.href.split('?')[0]).href;
+let AP={unsub:null,box:null};
+function apAcct(){return window.__acct&&window.__acct.state&&window.__acct.state().user}
+async function apDB(){if(!window.__acct)throw new Error('로그인 도구를 불러오지 못했어요');await new Promise(r=>window.__acct.ready(()=>r()));return firebase.firestore()}
+function apBoxDoc(db){return {title:R.name||'수련회',nights:+R.nights||0,start:R.start||'',cells:(R.cfg.cells||[]).slice(0,40),note:(R.apply&&R.apply.note)||'',fields:(R.apply&&R.apply.fields)||{},open:!!(R.apply&&R.apply.open)}}
+/* 신청 한 건 → 참석인원 한 명 (같은 이름+핸드폰이면 고쳐 넣어요) */
+function apMerge(f){const norm=s=>String(s||'').replace(/\D/g,'');const name=String(f.name||'').trim();if(!name)return null;
+  const o={name,phone:fmtPhone(f.phone||'')};['gender','age','org','cell','ins','memo'].forEach(k=>{if(f[k])o[k]=String(f[k])});
+  if(f.full){o.full=f.full==='풀참'?'풀참':'부분참'}
+  ['in','out'].forEach(d=>{['Day','AP','H','Move','Place','Seats'].forEach(x=>{if(f[d+x]!=null&&f[d+x]!=='')o[d+x]=String(f[d+x])});if(o[d+'H']&&!o[d+'M'])o[d+'M']='0'});
+  let p=R.people.find(x=>x.name===name&&norm(x.phone)===norm(o.phone)),isNew=false;
+  if(!p){p={id:uid(),name};R.people.push(p);isNew=true}
+  if(o.full==='풀참'){p.full='풀참';applyFull(p)}
+  for(const k in o)if(o[k]!=='')p[k]=o[k];
+  p.src='신청서';p.appliedAt=todayStr();return{p,isNew}}
+async function apListen(){if(!R||!R.apply||!R.apply.box||AP.box===R.apply.box)return;if(!apAcct())return;
+  try{const db=await apDB();AP.box=R.apply.box;if(AP.unsub)AP.unsub();
+    AP.unsub=db.collection('applies').doc(R.apply.box).collection('items').onSnapshot(async s=>{if(!s.size)return;let add=0,upd=0;const done=[];
+      s.docs.forEach(d=>{const x=d.data()||{};const r=apMerge(x.f||{});if(r){r.isNew?add++:upd++}done.push(d.ref)});
+      R.apply.count=(R.apply.count||0)+add;save();render();
+      /* 참석인원에 넣은 신청은 신청서 상자에서 지워요 (개인정보를 남기지 않아요) */
+      for(const ref of done){try{await ref.delete()}catch(_){}}
+      toast(`📝 신청서로 ${add?add+'명 새로 들어왔어요':''}${add&&upd?', ':''}${upd?upd+'명 고쳐졌어요':''}`)},e=>{AP.box=null;if(/permission/i.test(String(e&&e.code)))toast('신청서는 만든 구글 계정으로 로그인해야 받을 수 있어요')})}
+  catch(e){AP.box=null}}
+async function apSave(db){await db.collection('applies').doc(R.apply.box).set(apBoxDoc(db),{merge:true})}
+function apDialog(){const A=R.apply||{};const user=apAcct();
+  if(!user){const m=modal(`<h3 style="margin:0 0 8px">📝 참석 신청서</h3><p style="margin:0 0 10px;line-height:1.6">신청서 링크를 보내면, 사람들이 휴대폰으로 신청서를 써서 낸 내용이 <b>참석인원에 저절로 들어와요</b>.<br>신청 내용은 신청서를 만든 사람만 받을 수 있어서, 먼저 <b>구글 계정으로 로그인</b>해 주세요.</p><div class="row"><button class="pri" id="apIn">Google 계정으로 로그인</button><button data-close>닫기</button></div>`);
+    m.querySelector('#apIn').onclick=async()=>{m.remove();if(window.__acct){await window.__acct.login();setTimeout(()=>{if(apAcct())apDialog()},1200)}};return}
+  const f=A.fields||{gender:1,age:1,org:1,cell:1,ins:1,full:1,move:1,memo:1},url=A.box?apUrl(A.box):'';
+  let qr='';if(url&&window.qrcode){try{const q=qrcode(0,'M');q.addData(url);q.make();qr=q.createSvgTag(4,2)}catch(_){}}
+  const m=modal(`<h3 style="margin:0 0 6px">📝 참석 신청서</h3>
+    <p class="hint" style="margin:0 0 10px">링크를 받은 사람이 신청서를 쓰면 참석인원에 저절로 들어와요. (이 수련회를 연 화면에서 받아요. 같은 이름+핸드폰이면 새로 넣지 않고 고쳐요)</p>
+    ${A.box?`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="width:120px">${qr}</div><div style="flex:1;min-width:200px"><input readonly value="${esc(url)}" style="width:100%" onclick="this.select()"><div class="row" style="margin-top:6px"><button class="sm" id="apCp">🔗 링크 복사</button><a class="btn sm" href="${esc(url)}" target="_blank">👀 신청서 보기 ↗</a></div>
+      <div style="margin-top:8px"><label class="paid ${A.open?'on':''}" style="font-size:15px"><input type="checkbox" id="apOpen" ${A.open?'checked':''}> ${A.open?'✅ 신청 받는 중':'⏸ 신청 마감 (받지 않음)'}</label></div><div class="hint">지금까지 신청서로 들어온 사람: ${A.count||0}명</div></div></div>`:''}
+    <b>신청서에 물어볼 것</b> <span class="hint">(이름·핸드폰 번호는 늘 물어봐요)</span>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px;margin:6px 0 10px">${APF.map(([k,l])=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-apf="${k}" ${f[k]?'checked':''}> ${l}</label>`).join('')}</div>
+    <b>안내 글</b> <span class="hint">(신청서 맨 위에 보여요)</span>
+    <textarea id="apNote" rows="4" style="width:100%;margin-top:4px" placeholder="예) 겨울수련회 참석 신청을 받아요. 회비는 5만원, 12/20까지 신청해 주세요.">${esc(A.note||'')}</textarea>
+    <p class="hint">${(R.cfg.cells||[]).length?'셀 이름은 [설정·백업]의 셀 목록에서 고르게 해요.':'셀 이름은 [설정·백업]에서 셀 목록을 적어 두면 고르게 할 수 있어요.'} 일차·날짜는 수련회 날짜에 맞춰져요. 풀참으로 신청하면 [풀참 기준] 시각·이동방법이 들어가요.</p>
+    <div class="row"><button class="pri" id="apGo">${A.box?'💾 신청서 저장':'📝 신청서 만들고 링크 받기'}</button>${A.box?'<button class="danger" id="apDel">신청서 없애기</button>':''}<button data-close>닫기</button></div>`);
+  const read=()=>{const fs={};m.querySelectorAll('[data-apf]').forEach(c=>{if(c.checked)fs[c.dataset.apf]=1});return fs};
+  m.querySelector('#apGo').onclick=async()=>{const b=m.querySelector('#apGo');b.disabled=true;b.textContent='저장하는 중…';
+    try{const db=await apDB();R.apply=Object.assign({},R.apply||{},{fields:read(),note:m.querySelector('#apNote').value.trim().slice(0,1000)});
+      if(!R.apply.box){R.apply.box=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');R.apply.open=true;
+        await db.collection('applies').doc(R.apply.box).set(Object.assign(apBoxDoc(db),{owner:firebase.auth().currentUser.uid,created:Date.now()}))}
+      else await apSave(db);
+      save();m.remove();apListen();apDialog();toast('신청서를 저장했어요')}
+    catch(e){b.disabled=false;b.textContent='다시 저장';toast('신청서를 저장하지 못했어요: '+(e&&e.code||e&&e.message||e))}};
+  const cp=m.querySelector('#apCp');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('신청서 링크를 복사했어요')}catch(_){prompt('이 링크를 보내 주세요',url)}};
+  const op=m.querySelector('#apOpen');if(op)op.onchange=async()=>{R.apply.open=op.checked;try{const db=await apDB();await apSave(db);save();m.remove();apDialog();toast(op.checked?'신청을 다시 받아요':'신청을 마감했어요')}catch(e){toast('바꾸지 못했어요: '+(e&&e.code||e))}};
+  const dl=m.querySelector('#apDel');if(dl)dl.onclick=async()=>{if(!confirm('신청서를 없앨까요? 지금 링크로는 더 신청할 수 없어요. (이미 들어온 참석인원은 그대로예요)'))return;
+    try{const db=await apDB();await db.collection('applies').doc(R.apply.box).delete()}catch(_){}if(AP.unsub)AP.unsub();AP={unsub:null,box:null};R.apply={fields:R.apply.fields,note:R.apply.note,count:R.apply.count};save();m.remove();render();toast('신청서를 없앴어요')}}
+
 /* ============ 이벤트 ============ */
 document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closest('.chip[data-pid]');if(pc&&!e.target.closest('button,select,input')){personInfo(pc.dataset.pid);return}const t=e.target.closest('[data-act]');if(!t||t.tagName==='SELECT')return;const f=ACT[t.dataset.act];if(f){if(t.tagName==='A'&&t.getAttribute('href')==='#')e.preventDefault();f(t,e)}});
 function apply(t){const o=objOf(t.dataset.o);if(!o)return;const k=t.dataset.k;let v=t.type==='checkbox'?(t.dataset.on!==undefined?(t.checked?t.dataset.on:(t.dataset.off||'')):t.checked):t.dataset.t==='n'?(t.value===''?null:+t.value):t.value;if(t.dataset.o==='.'&&k==='nights')v=+v;o[k]=v;save()}
@@ -1327,7 +1385,9 @@ $('#rcpUp').onchange=e=>{const f=e.target.files[0];if(f){SUB.rcpFile=f;const n=$
   const cid=new URLSearchParams(location.search).get('c');
   if(cid){const c=await idb.get('camps',cid);if(!c){location.replace('./');return}R=fill(c);confList().forEach(([k])=>{try{if(k!=='snack'&&R.conf[k].v&&R.conf[k].v.trim()===confSrc(k).trim())R.conf[k].v=''}catch(_){}});R.people.forEach(p=>['in','out'].forEach(k=>{if((p[k+'H']==null||p[k+'H']==='')&&p[k+'T'])setWhenFromText(p,k)}));document.title=R.name+' | 수련회 준비 패키지'}
   else CAMPS=(await idb.all('camps'))||[];
-  render();if(R&&R.shareId)campSync()})();
+  render();if(R&&R.shareId)campSync();
+  /* 신청서가 있는 수련회면, 로그인 상태가 되는 대로 들어온 신청을 받아요 */
+  if(R){const iv=setInterval(()=>{if(!window.__acct||!window.__acct.ready)return;clearInterval(iv);window.__acct.ready(u=>{if(u)apListen()})},400);setTimeout(()=>clearInterval(iv),20000)}})();
 /* 🔗 함께 쓰기: 수련회 기록을 항목(명단·일정·차량·회의록…)별로 나눠 온라인에 저장해서, 서로 다른 탭을 고쳐도 덮어쓰지 않아요 */
 const CS_SKIP=new Set(['id','updated','shareId','created','shareKey','sharePw','shareLock']);let CS=null,csHold=false;
 async function campSync(){try{const sp=await SHARE.space(R.shareKey||R.shareId),d=sp.doc('camp/main');CS={d,base:{},pend:new Set(),first:true};
@@ -1360,5 +1420,5 @@ function campShareDialog(){const E=esc,H3='<h3 style="margin:0 0 8px;font-size:2
 })();
 </script>
 <script src="../assets/scene.js?v=20261116d"></script>
-<script src="../assets/home.js?v=20261203e"></script>
+<script src="../assets/home.js?v=20261203f"></script>
 </body></html>
