@@ -61,7 +61,7 @@ select,input{font:inherit;color:inherit;border:1.5px solid #cdbda6;border-radius
   <button id="bChild" class="pri" title="고른 도형에서 가지 뻗기 (Tab)">🌿 가지 추가</button><button id="bSib" title="같은 줄기에 하나 더 (Enter)">➕ 옆 가지</button><button id="bEdit" title="글자 고치기 (F2 · 두 번 누르기)">✏️ 글자</button><button id="bDel" title="지우기 (Delete) — 딸린 가지도 함께">🗑</button>
   <span class="sep"></span><span class="hint">모양</span><span class="shp" id="shp"><button data-s="circle" title="원">⚪</button><button data-s="triangle" title="세모">🔺</button><button data-s="rect" title="네모">⬜</button></span>
   <span class="sep"></span><button id="bUndo" title="되돌리기 (Ctrl+Z)">↶</button><button id="bRedo" title="다시 하기 (Ctrl+Y)">↷</button>
-  <span style="flex:1"></span><label class="tiltc" title="마인드맵을 눕혀서 입체로 봐요">🎥 앵글 <small class="hint">위</small><input type="range" id="mmTilt" min="0" max="62" step="1" aria-label="마인드맵 앵글 (위에서 ↔ 비스듬히)"><small class="hint">옆</small></label><button id="zOut">－</button><span class="z" id="zLab"></span><button id="zIn">＋</button><button id="bFit">🔍 전체 보기</button><button id="bShow" class="pri">▶ 프레지처럼 보기</button><button id="bPng">🖼️ 이미지</button>
+  <span style="flex:1"></span><label class="tiltc" title="마인드맵을 눕혀서 입체로 봐요">🎥 앵글 <small class="hint">위</small><input type="range" id="mmTilt" min="0" max="62" step="1" aria-label="마인드맵 앵글 (위에서 ↔ 비스듬히)"><small class="hint">옆</small></label><button id="zOut">－</button><span class="z" id="zLab"></span><button id="zIn">＋</button><button id="bFit">🔍 전체 보기</button><button id="bShow" class="pri">▶ 프레지처럼 보기</button><button id="bPng">🖼️ 이미지</button><button id="bHtml" title="혼자서 열리는 HTML 파일로 저장 — 브라우저로 열면 마인드맵이 그대로 보여요">🌐 HTML</button>
  </div>
  <div class="main"><div id="stage"><svg id="sv"><defs><pattern id="mmDots2" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.4" fill="#e2d4bb"/></pattern><pattern class="follow" id="mmDots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.3" fill="#e2d4bb"/></pattern></defs><rect id="plane" x="-6000" y="-6000" width="12000" height="12000" fill="#fffdf7"/><rect id="planeDots" x="-6000" y="-6000" width="12000" height="12000" fill="url(#mmDots)"/><g id="world"><g id="links"></g><g id="nodes"></g></g></svg></div>
   <div class="side"><div id="sel"></div><hr style="border:0;border-top:1.5px dashed var(--line);margin:10px 0">
@@ -101,9 +101,19 @@ function order(){const L=[];const go=n=>{L.push(n);kids(n.id).sort((a,b)=>ang(a,
 const ang=(n,p)=>{let a=Math.atan2(n.y-p.y,n.x-p.x)*180/Math.PI+90;return(a+360)%360};
 /* 글자 크기·도형 크기 */
 const mc=document.createElement('canvas').getContext('2d');
-function geom(n){const d=depth(n),fs=d===0?30:d===1?22:d===2?18:16;mc.font=`${fs}px Jua, sans-serif`;const lines=String(n.text||' ').split('\n');const tw=Math.max(fs*2,...lines.map(l=>mc.measureText(l||' ').width)),th=lines.length*fs*1.25,pad=fs*.9;
-  let w=tw+pad*2,h=th+pad*1.3,ty=0;if(n.shape==='circle'){const r=Math.max(Math.hypot(tw/2,th/2)+pad*.8,fs*1.6);w=h=r*2}else if(n.shape==='triangle'){h=th*2+fs*3.2;w=Math.max(tw*2+pad*2,h*1.1);ty=h*.14}
-  return{fs,lines,w,h,ty,d}}
+/* 도형 크기는 깊이·모양마다 고정. 글자가 많으면 도형 안에서 줄바꿈하고, 그래도 넘치면 글자를 줄여요 */
+const BOX={rect:[[260,120],[200,86],[170,70],[150,62]],circle:[[170,170],[132,132],[112,112],[98,98]],triangle:[[300,210],[232,162],[196,136],[176,122]]};
+function wrapT(text,maxW){const out=[];String(text).split('\n').forEach(par=>{if(!par){out.push('');return}let line='';
+  par.split(/(\s+)/).forEach(tok=>{if(!tok)return;const t=line+tok;if(mc.measureText(t).width<=maxW){line=t;return}
+    if(line.trim())out.push(line.trimEnd());line='';tok=tok.replace(/^\s+/,'');
+    for(const ch of tok){if(mc.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}});
+  out.push(line.trimEnd())});return out}
+function geom(n){const d=depth(n),fs0=d===0?30:d===1?22:d===2?18:16,sh=BOX[n.shape]?n.shape:'rect',[w,h]=BOX[sh][Math.min(d,3)];
+  let bw,bh,ty=0;if(sh==='circle'){bw=w*.74;bh=h*.62}else if(sh==='triangle'){bw=w*.42;bh=h*.4;ty=h*.17}else{bw=w-fs0*1.1;bh=h-fs0*.6}
+  const txt=String(n.text||' ');let fs=fs0,lines;const min=Math.max(9,Math.round(fs0*.42));
+  for(;;fs--){mc.font=`${fs}px Jua, sans-serif`;lines=wrapT(txt,bw);if(lines.length*fs*1.22<=bh||fs<=min)break}
+  const maxL=Math.max(1,Math.floor(bh/(fs*1.22)));if(lines.length>maxL){lines=lines.slice(0,maxL);let l=lines[maxL-1];while(l&&mc.measureText(l+'…').width>bw)l=l.slice(0,-1);lines[maxL-1]=l+'…'}
+  return{fs,lines,w,h,ty,d,lh:fs*1.22}}
 function shapeEl(n,g,col,fill,sw){let e;const{w,h}=g;
   if(n.shape==='circle'){e=document.createElementNS(NS,'circle');e.setAttribute('r',w/2)}
   else if(n.shape==='triangle'){e=document.createElementNS(NS,'path');const r=Math.min(14,w*.05);e.setAttribute('d',`M0 ${-h*.5} L${w/2} ${h*.5} L${-w/2} ${h*.5} Z`);e.setAttribute('stroke-linejoin','round')}
@@ -126,7 +136,7 @@ function paint(world,opt){opt=opt||{};const lg=document.createElementNS(NS,'g'),
       for(let k=th;k>0;k-=2){const s2=shapeEl(n,g,shade3(col,.35),dk,root?0:2);s2.setAttribute('transform',`translate(0 ${k})`);gg.appendChild(s2)}}
     gg.appendChild(shapeEl(n,g,col,fill,root?0:3));
     const t=document.createElementNS(NS,'text');t.setAttribute('text-anchor','middle');t.setAttribute('font-size',g.fs);t.setAttribute('fill',n.fill?(lum(n.fill)<.5?'#ffffff':'#3b2a20'):tc);
-    g.lines.forEach((l,i)=>{const s=document.createElementNS(NS,'tspan');s.setAttribute('x',0);s.setAttribute('y',g.ty+(i-(g.lines.length-1)/2)*g.fs*1.25+g.fs*.35);s.textContent=l||' ';t.appendChild(s)});gg.appendChild(t);
+    g.lines.forEach((l,i)=>{const s=document.createElementNS(NS,'tspan');s.setAttribute('x',0);s.setAttribute('y',g.ty+(i-(g.lines.length-1)/2)*g.lh+g.fs*.35);s.textContent=l||' ';t.appendChild(s)});gg.appendChild(t);
     if(opt.badge&&n.ord>0){const bx=n.shape==='triangle'?g.w*.18:g.w/2-(n.shape==='circle'?g.w*.15:4),by=n.shape==='triangle'?-g.h*.42:-g.h/2+(n.shape==='circle'?g.h*.15:4);const b=document.createElementNS(NS,'g');b.setAttribute('transform',`translate(${bx} ${by})`);
       const c=document.createElementNS(NS,'circle');c.setAttribute('r',17);c.setAttribute('fill','#e8503a');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width',3);b.appendChild(c);
       const tx=document.createElementNS(NS,'text');tx.setAttribute('text-anchor','middle');tx.setAttribute('y',6.5);tx.setAttribute('font-size',18);tx.setAttribute('fill','#fff');tx.textContent=n.ord;b.appendChild(tx);gg.appendChild(b)}
@@ -154,7 +164,7 @@ const toW=e=>{const r=SB(),q=unp(e.clientX,e.clientY);return{x:CAM.x+(q.x-r.left
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('#edit'))return;if(EDIT)finishEdit();try{stage.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){const[a,b]=[...ptrs.values()];drag={k:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),z0:CAM.z};return}
   const g=e.target.closest('.nd');if(g){const id=g.dataset.id,n=N(id);if(SEL!==id){SEL=id;draw()}const p=toW(e);drag={k:'node',ids:sub(id),p0:p,orig:sub(id).map(i=>[i,N(i).x,N(i).y]),moved:false,t:Date.now(),id};
-    if(LASTTAP&&LASTTAP.id===id&&Date.now()-LASTTAP.t<380){LASTTAP=null;drag=null;startEdit(id);return}LASTTAP={id,t:Date.now()}}
+    if(LASTTAP&&LASTTAP.id===id&&Date.now()-LASTTAP.t<450){LASTTAP=null;drag=null;e.preventDefault();startEdit(id);return}LASTTAP={id,t:Date.now()}}
   else{const q=unp(e.clientX,e.clientY);drag={k:'pan',sx:q.x,sy:q.y,cx:CAM.x,cy:CAM.y,moved:false};sv.classList.add('pan')}});
 let LASTTAP=null;
 stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!drag)return;
@@ -175,10 +185,10 @@ function del(){const s=N(SEL);if(!s)return;if(!s.parent){toast('가운데 주제
 function ensureVisible(n){const r=SB(),sx=r.width/2+(n.x-CAM.x)*CAM.z,sy=r.height/2+(n.y-CAM.y)*CAM.z;if(sx<80||sy<60||sx>r.width-80||sy>r.height-60){CAM.x=n.x;CAM.y=n.y;draw()}}
 /* 글자 고치기 */
 let EDIT=null;
-function startEdit(id,isNew){const n=N(id);if(!n)return;SEL=id;draw();const t=document.createElement('textarea');t.id='edit';t.value=n.text||'';t.placeholder='생각을 적어요';$('#stage').appendChild(t);EDIT={id,t,isNew,orig:n.text};placeEdit();t.focus();t.select();
+function startEdit(id,isNew){if(EDIT)finishEdit();document.querySelectorAll('#edit').forEach(x=>x.remove());const n=N(id);if(!n)return;SEL=id;draw();const t=document.createElement('textarea');t.id='edit';t.value=n.text||'';t.placeholder='생각을 적어요';$('#stage').appendChild(t);EDIT={id,t,isNew,orig:n.text};placeEdit();t.focus();t.select();setTimeout(()=>{if(EDIT&&EDIT.t===t&&document.activeElement!==t){t.focus();t.select()}},0);
   t.addEventListener('input',()=>{n.text=t.value;draw();placeEdit()});
   t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();finishEdit()}else if(e.key==='Escape'){e.preventDefault();if(EDIT.isNew&&!EDIT.orig&&!t.value.trim()){M().nodes=M().nodes.filter(x=>x.id!==id);SEL=n.parent}else n.text=EDIT.orig;t.remove();EDIT=null;draw()}else if(e.key==='Tab'&&!e.isComposing){e.preventDefault();finishEdit();addChild(id)}e.stopPropagation()});
-  t.addEventListener('blur',()=>setTimeout(()=>{if(EDIT&&EDIT.t===t)finishEdit()},120))}
+  t.addEventListener('blur',()=>setTimeout(()=>{if(EDIT&&EDIT.t===t){if(document.activeElement!==t)finishEdit()}else t.remove()},120))}
 function placeEdit(){if(!EDIT)return;const n=N(EDIT.id);if(!n)return;const r=SB(),R=stage.getBoundingClientRect(),g=geom(n),w=Math.max(160,Math.min(320,g.w*CAM.z*.9)),q=prj(r.left+r.width/2+(n.x-CAM.x)*CAM.z,r.top+r.height/2+(n.y-CAM.y)*CAM.z),sx=q.x-R.left-2.5,sy=q.y-R.top-2.5,h=Math.max(46,g.lines.length*28+20);
   Object.assign(EDIT.t.style,{left:(sx-w/2)+'px',top:(sy-h/2)+'px',width:w+'px',height:h+'px'})}
 function finishEdit(){if(!EDIT)return;const{id,t}=EDIT;EDIT=null;t.remove();const n=N(id);if(n&&!n.text.trim()){n.text=n.parent?'새 생각':'주제'}commit();draw()}
@@ -242,6 +252,30 @@ $('#bPng').onclick=async()=>{GEO=paint(world,{});const b=bbox(),pad=60,W=b.x1-b.
   const g=world.cloneNode(true);g.setAttribute('transform',`translate(${pad-b.x0} ${pad-b.y0})`);const s=`<svg xmlns="${NS}" width="${W*sc}" height="${H*sc}" viewBox="0 0 ${W} ${H}"><rect width="100%" height="100%" fill="#fffdf7"/>${g.outerHTML}</svg>`;
   const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=W*sc;c.height=H*sc;c.getContext('2d').drawImage(im,0,0);c.toBlob(bl=>DESIGN.download(bl,M().name+'_마인드맵.png'),'image/png');draw()};
   im.onerror=()=>{toast('이미지를 만들지 못했어요');draw()};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)};
+/* 🌐 HTML로 내보내기: 혼자 열리는 파일 (끌어서 옮기기·휠/두 손가락으로 확대) */
+$('#bHtml').onclick=()=>{if(EDIT)finishEdit();GEO=paint(world,{});const b=bbox(),pad=60,W=Math.round(b.x1-b.x0+pad*2),H=Math.round(b.y1-b.y0+pad*2);
+  const g=world.cloneNode(true);g.removeAttribute('transform');const name=M().name||'마인드맵',e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const js=`const s=document.getElementById('mm'),v=[${Math.round(b.x0-pad)},${Math.round(b.y0-pad)},${W},${H}],o=v.slice(),P=new Map();let d=null;const set=()=>s.setAttribute('viewBox',v.join(' '));
+const pt=(x,y)=>{const r=s.getBoundingClientRect(),k=Math.max(v[2]/r.width,v[3]/r.height);return[v[0]+v[2]/2+(x-r.left-r.width/2)*k,v[1]+v[3]/2+(y-r.top-r.height/2)*k]};
+const zoom=(f,x,y)=>{const[a,b]=pt(x,y);const cur=o[2]/v[2];f=Math.max(.15/cur,Math.min(f,8/cur));v[0]=a-(a-v[0])/f;v[1]=b-(b-v[1])/f;v[2]/=f;v[3]/=f;set()};
+s.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)},{passive:false});
+s.addEventListener('pointerdown',e=>{s.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);d=P.size===2?{k:Math.hypot(...[...P.values()].reduce((m,p)=>[p[0]-m[0],p[1]-m[1]]))}:{p:pt(e.clientX,e.clientY)};s.classList.add('pan')});
+s.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!d)return;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2&&d.k){const q=[...P.values()],k=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]);zoom(k/d.k,(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2);d.k=k;return}if(d.p){const c=pt(e.clientX,e.clientY);v[0]+=d.p[0]-c[0];v[1]+=d.p[1]-c[1];set()}});
+const up=e=>{P.delete(e.pointerId);d=null;s.classList.remove('pan')};s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
+document.getElementById('fit').onclick=()=>{v.splice(0,4,...o);set()};`;
+  const html=`<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${e(name)} · 마인드맵</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#fffdf7;overflow:hidden;font-family:Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#3b2a20}
+#mm{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;user-select:none}#mm.pan{cursor:grabbing}
+.nd text{font-family:Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.bar{position:fixed;left:12px;top:10px;display:flex;gap:8px;align-items:center;background:#fffaf0e6;border:2px solid #3b2a20;border-radius:12px;padding:6px 12px;font-size:17px;z-index:1}
+.bar button{font:inherit;font-size:14px;border:1.5px solid #3b2a20;border-radius:9px;background:#fff;padding:2px 9px;cursor:pointer}.bar small{font-size:12px;color:#7a6a5c}</style></head>
+<body><div class="bar">🧠 ${e(name)} <button id="fit">전체 보기</button><small>끌어서 옮기고 · 휠이나 두 손가락으로 확대</small></div>
+<svg id="mm" xmlns="${NS}" viewBox="${Math.round(b.x0-pad)} ${Math.round(b.y0-pad)} ${W} ${H}" preserveAspectRatio="xMidYMid meet">${g.outerHTML}</svg>
+<script>${js}<\/script></body></html>`;
+  DESIGN.download(new Blob([html],{type:'text/html;charset=utf-8'}),name+'_마인드맵.html');draw();toast('HTML 파일로 저장했어요')};
 addEventListener('resize',()=>{apply(sv,world,CAM);placeEdit()});
 (document.fonts?document.fonts.load('20px Jua'):Promise.resolve()).catch(()=>{}).then(()=>open());
 window.__mm={ST:()=>ST,addChild,M,N};
