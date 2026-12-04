@@ -114,6 +114,14 @@ html.sc-night .parade{filter:brightness(1.35)}
 .about .in{max-width:760px;margin:0 auto;background:rgba(255,250,240,.92);border:2px solid var(--ink);border-radius:18px;padding:18px 20px;line-height:1.6;font-size:15px;word-break:keep-all}
 .about h2{font-size:19px;margin:0 0 6px}.about ul{margin:6px 0 4px;padding-left:20px}.about li b{font-weight:normal;color:#b0442f}
 .about small{display:block;margin-top:10px;opacity:.6;text-align:center}
+.about .ahead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}.about .ahead h2{margin:0}
+.about .ahead button{font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1.5px solid var(--ink);border-radius:10px;padding:2px 10px;cursor:pointer;white-space:nowrap}
+.about .ahead .smapb{background:#ffe08a}.about .ahead .afold{margin-left:auto}
+.about .in.fold #aBody{display:none}.about .in.fold .ahead{margin:0}
+.smapw{position:fixed;inset:0;z-index:2147482000;background:rgba(40,28,20,.55);display:none;padding:12px;box-sizing:border-box}.smapw.on{display:flex;flex-direction:column}
+.smapw .sb{display:flex;align-items:center;gap:10px;background:#fffaf0;border:2px solid var(--ink);border-bottom:0;border-radius:16px 16px 0 0;padding:8px 12px;font-size:15px}
+.smapw .sb small{opacity:.7;flex:1}.smapw .sb button{font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1.5px solid var(--ink);border-radius:10px;padding:2px 10px;cursor:pointer}
+.smapw iframe{flex:1;width:100%;border:2px solid var(--ink);border-radius:0 0 16px 16px;background:#fffdf7}
 .about .contact{margin:8px 0 0;text-align:center;font-size:14px}.about .contact a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .vol{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:25;display:flex;align-items:center;gap:6px;background:rgba(255,250,240,.92);border:2px solid var(--ink);border-radius:20px;padding:4px 10px 4px 6px;box-shadow:0 3px 0 rgba(0,0,0,.15)}
 .vol button{border:0;background:none;font-size:20px;cursor:pointer;padding:0 2px;line-height:1}
@@ -242,12 +250,15 @@ html.sc-night .tree,html.sc-night .hills,html.sc-night .front{filter:brightness(
 <div class="front" aria-hidden="true"></div>
 
 <section class="about"><div class="in">
-  <h2>치영의 교회 생활 즐기기</h2>
+  <div class="ahead"><h2>치영의 교회 생활 즐기기</h2><button type="button" class="smapb" id="smapBtn">🗺️ 사이트맵 보기</button><button type="button" class="afold" id="aFold" aria-expanded="true" aria-controls="aBody">접기 ▲</button></div>
+  <div id="aBody">
   <p style="margin:0">교회 소모임, 셀모임, 속회, 청년부에서 쓰기 좋은 도구들을 모아 둔 작은 목장이에요. 예배 준비부터 아이스브레이킹 나눔, 레크리에이션까지 한곳에서 즐겨요.</p>
   <ul id="list"></ul>
   <small>🐑 계속 새로운 양이 들어올 예정이에요</small>
+  </div>
   <p class="contact">협업문의 <a href="mailto:zidane794216@gmail.com">zidane794216@gmail.com</a></p>
 </div></section>
+<div class="smapw" id="smapW" role="dialog" aria-modal="true" aria-label="사이트맵"><div class="sb"><b>🗺️ 사이트맵</b><small>메뉴 이름을 누르면 그 메뉴로 가요</small><button type="button" id="smapX">✕ 닫기</button></div><iframe id="smapF" title="사이트맵" allow="fullscreen"></iframe></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="grp" id="grp" role="dialog" aria-modal="true"><section class="pen gbox"><div class="sign"><b></b><i></i></div><span class="post a"></span><span class="post b"></span><span class="post c"></span><span class="post d"></span><button class="gx" aria-label="닫기">✕</button><div class="flock"></div></section></div>
 <div class="vol"><button id="volb" aria-label="양 소리 켜기/끄기">🔊</button><input type="range" id="volr" min="0" max="100" aria-label="양 소리 크기"></div>
@@ -375,6 +386,34 @@ ZONES.forEach(z=>{
 if(SIDE.children.length){$("ranch").appendChild(SIDE);$("ranch").classList.add("has-side")}
 const link=([l,h])=>h?'<a href="'+h+'"'+(/^https?:/.test(h)||h==="silence/"?' target="_blank" rel="noopener"':'')+'>'+l+'</a>':l;
 $("list").innerHTML=ZONES.filter(z=>z.name).map(z=>'<li><b>'+z.name+'</b> — '+(z.items.length?z.items.map(it=>it[2]?it[0]+"("+it[2].map(link).join(", ")+")":link(it)).join(", "):"준비 중")+'</li>').join("");
+
+/* 소개 상자 접기 (협업문의는 늘 보여요) */
+(()=>{const box=document.querySelector(".about .in"),b=$("aFold");const set=f=>{box.classList.toggle("fold",f);b.textContent=f?"펼치기 ▼":"접기 ▲";b.setAttribute("aria-expanded",String(!f))};
+  let f=false;try{f=localStorage.getItem("about-fold")==="1"}catch(e){}set(f);
+  b.onclick=()=>{f=!f;set(f);try{localStorage.setItem("about-fold",f?"1":"0")}catch(e){}}})();
+/* 🗺️ 사이트맵: 마인드맵(sitemap/)을 띄우고, 도형을 누르면 그 이름의 메뉴로 가요 */
+(()=>{const W=$("smapW"),F=$("smapF"),nm=t=>String(t||"").replace(/\s+/g,"").toLowerCase();
+  const ENT=[{name:SITE,kind:"root"}];ZONES.forEach(z=>{if(!z.name)return;ENT.push({name:z.name,kind:"zone"});z.items.forEach(it=>{ENT.push({name:it[0],href:it[1],kind:"item"});(it[2]||[]).forEach(s=>ENT.push({name:s[0],href:s[1],kind:"sub"}))})});
+  const find=t=>{const k=nm(t);if(!k)return null;return ENT.find(e=>nm(e.name)===k)||(k.length>=3?ENT.find(e=>nm(e.name).startsWith(k)):null)||ENT.find(e=>k.length>=2&&(nm(e.name).includes(k)||k.includes(nm(e.name))))};
+  const close=()=>{W.classList.remove("on");document.body.style.overflow=""};
+  const go=e=>{close();
+    if(e.kind==="root"){scrollTo({top:0,behavior:"smooth"});return}
+    if(e.kind==="zone"){const p=[...document.querySelectorAll("section.pen")].find(x=>x.getAttribute("aria-label")===e.name);if(p)p.scrollIntoView({behavior:"smooth",block:"center"});return}
+    const sh=[...document.querySelectorAll("#ranch .sheep")].find(b=>{const l=b.querySelector(".lb");return l&&l.textContent===e.name});
+    if(sh){sh.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>sh.click(),350);return}
+    if(!e.href){toast("💤 '"+e.name+"' 양은 아직 자고 있어요. 곧 깨어날 거예요!");return}
+    if(NEWWIN.has(e.href)){const w=Math.min(screen.availWidth||1280,1600),h=Math.min(screen.availHeight||800,1000);if(!window.open(e.href,"_blank","popup=yes,width="+w+",height="+h+",left=0,top=0"))location.href=e.href}
+    else if(/^https?:/.test(e.href))window.open(e.href,"_blank","noopener");else location.href=e.href};
+  const hook=()=>{let d;try{d=F.contentDocument}catch(_){return}if(!d||d.__smap)return;d.__smap=1;
+    const st=d.createElement("style");st.textContent="#stage .nd{cursor:pointer}#stage .nd:hover>*:not(text){filter:brightness(1.07)}";d.head.appendChild(st);
+    let down=null;d.addEventListener("pointerdown",ev=>{const g=ev.target.closest&&ev.target.closest("#stage .nd");down=g?{g,x:ev.clientX,y:ev.clientY}:null},true);
+    d.addEventListener("pointerup",ev=>{if(!down)return;const m=Math.hypot(ev.clientX-down.x,ev.clientY-down.y),g=down.g;down=null;if(m>6)return;
+      const e=find(g.textContent);if(e)go(e);else toast("이 칸과 같은 이름의 메뉴를 찾지 못했어요")},true);
+    d.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!(d.getElementById("show")||{classList:{contains:()=>0}}).classList.contains("on"))close()})};
+  F.addEventListener("load",hook);
+  $("smapBtn").onclick=()=>{W.classList.add("on");document.body.style.overflow="hidden";if(!F.getAttribute("src"))F.src="sitemap/";else hook();try{gtag("event","menu_click",{menu_name:"사이트맵",menu_type:"열림"})}catch(e){}};
+  $("smapX").onclick=close;W.addEventListener("click",e=>{if(e.target===W)close()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&W.classList.contains("on"))close()})})();
 </script>
 <script>
 /* 양 이름표: 늘 한 줄, 긴 이름은 글자만 조금 줄여서 모든 이름표 높이를 같게 */
